@@ -2,7 +2,7 @@
 # (-steamos3 -steamdeck) shells out to; without them the OOBE "required update" step dead-ends.
 pkgname=pocknix-steamos-shim
 pkgver=0.1.0
-pkgrel=10
+pkgrel=11
 pkgdesc="SteamOS update/branch/timezone/format/backlight helpers for the Steam Deck UI on a non-SteamOS base (until real OTA)"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
