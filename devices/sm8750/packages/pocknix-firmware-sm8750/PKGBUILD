@@ -1,7 +1,7 @@
-# Odin 3 firmware upstream linux-firmware lacks (ath12k WCN7860, ADSP/CDSP, audio topology).
-# Pinned by commit + sha256, nothing in git. adsp.mbn/adsp_dtb.mbn come from a separate pin:
-# that pair is the ADSP build that charges the battery. /usr/lib/firmware/updates/ wins the
-# kernel's search and no ALARM package writes there, so linux-firmware updates never revert it.
+# Odin 3 firmware upstream linux-firmware lacks (ath12k WCN7860, ADSP/CDSP, audio topology, VPU).
+# Pinned by commit + sha256, nothing in git; the ADSP pair has its own pin (README.provenance).
+# /usr/lib/firmware/updates/ wins the kernel's search and no ALARM package writes there, so
+# linux-firmware updates never revert it.
 pkgname=pocknix-firmware-sm8750
 pkgver=0.1.0
 pkgrel=1
@@ -41,12 +41,14 @@ _armada_files=(
   qcom/sm8750/ayn/odin3/adsp.mbn
   qcom/sm8750/ayn/odin3/adsp_dtb.mbn
 )
+# the build cache keeps sources by filename, so the pin is in the name: a pin bump that keeps
+# a path would otherwise reuse the old blob and fail its new sha256
 source=()
 for _f in "${_extrafw_files[@]}"; do
-  source+=("${_f//\//_}::https://raw.githubusercontent.com/ROCKNIX/extra-firmware/${_extrafw}/SM8750/${_f}")
+  source+=("${_extrafw:0:8}_${_f//\//_}::https://raw.githubusercontent.com/ROCKNIX/extra-firmware/${_extrafw}/SM8750/${_f}")
 done
 for _f in "${_armada_files[@]}"; do
-  source+=("${_f//\//_}::https://raw.githubusercontent.com/armada-os/armada/${_armada}/system_files/usr/lib/firmware/${_f}")
+  source+=("${_armada:0:8}_${_f//\//_}::https://raw.githubusercontent.com/armada-os/armada/${_armada}/system_files/usr/lib/firmware/${_f}")
 done
 sha256sums=(
   'bbdfeec01b7de20e89c7e6906d7ea3fd89b896862de29396696a93dbb59fc77a'
@@ -76,7 +78,10 @@ sha256sums=(
 
 package() {
   local _f
-  for _f in "${_extrafw_files[@]}" "${_armada_files[@]}"; do
-    install -Dm644 "${srcdir}/${_f//\//_}" "${pkgdir}/usr/lib/firmware/updates/${_f}"
+  for _f in "${_extrafw_files[@]}"; do
+    install -Dm644 "${srcdir}/${_extrafw:0:8}_${_f//\//_}" "${pkgdir}/usr/lib/firmware/updates/${_f}"
+  done
+  for _f in "${_armada_files[@]}"; do
+    install -Dm644 "${srcdir}/${_armada:0:8}_${_f//\//_}" "${pkgdir}/usr/lib/firmware/updates/${_f}"
   done
 }

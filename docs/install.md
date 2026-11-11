@@ -21,7 +21,7 @@ device already running pocknix on another bootloader gets it from Pocknix Tools 
 [Moving to OpenABL](#moving-to-openabl)).
 
 The flashed SD card carries the install kit in its `openabl` folder, visible from Android when
-the card is inserted.
+the card is inserted. On the AYN Odin 3, OpenABL is the only bootloader pocknix boots from.
 
 1. Copy the `openabl` folder from the SD card to the root of Android's internal storage.
 2. Open **Settings → Handheld Settings → Advanced → Run Script as Root**, go into the `openabl`

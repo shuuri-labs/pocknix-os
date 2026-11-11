@@ -1,0 +1,14 @@
+# pocknix-firmware-sm8750 provenance
+
+Source: ROCKNIX/extra-firmware 30c56e2f SM8750/, plus the Odin 3 ADSP pair
+(qcom/sm8750/ayn/odin3/adsp.mbn + adsp_dtb.mbn, md5 6cfcbbb8 / d88d7ecb) from
+armada-os/armada e0143ceb system_files/usr/lib/firmware/: the pair the #81 contributor's
+Odin 3 charges with. Per-file sha256 in the PKGBUILD. Blobs as-is, under
+/usr/lib/firmware/updates/.
+
+Not taken: qcom/sm8750/konkr/ (no board in boards/models); ROCKNIX's own Odin 3 ADSP pair
+(armada's is the one tested to charge).
+
+Bump = new pin + updpkgsums.
+
+Last synced: 2026-10-12.

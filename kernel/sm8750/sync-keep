@@ -8,3 +8,6 @@
 -patches/30-sm8750/0055-backlight-aw99706-upstream-fixes.patch
 patches/30-sm8750/0517-usb-typec-mux-dont-swallow-EPROBE_DEFER.patch
 -dts/qcom/sm8750-konkr-pf-elite.dts
+-patches/30-sm8750/0504-wakeup-qcom-ipcc-remove-IRQF-NO-SUSPEND.patch
+-patches/30-sm8750/0509-usb-typec-ucsi-clear-USB-role.patch
+dts/qcom/cq8725s-ayn-common.dtsi
