@@ -26,12 +26,25 @@ fail() { problems+=("$*"); }
 # --no-renames: a renamed patch is linted at its new path, and the package it left still counts.
 changed_files() { git diff --no-renames --name-only "${mb}" "${head}" "$@"; }
 
-# --- patch files: structure, plus mail headers on new ones ---------------------------------------
+# --- patch files: structure, plus mail headers on new ones of ours -------------------------------
+# A SoC tree's patches are synced, less the 30-<soc> 1000+ numbers its ledger's ROCKNIX 1000+ line omits.
+synced_patch() {  # $1 = path
+  local soc
+  [[ "$1" =~ ^kernel/([^/]+)/patches/ ]] && [ "${BASH_REMATCH[1]}" != common ] || return 1
+  soc="${BASH_REMATCH[1]}"
+  [[ "$1" =~ ^kernel/${soc}/patches/30-${soc}/(1[0-9]{3})[-_] ]] || return 0
+  git show "${head}:kernel/${soc}/PATCHES.md" 2>/dev/null \
+    | grep -E '^ROCKNIX 1000\+ \(synced, not ours\):' | grep -qw "${BASH_REMATCH[1]}"
+}
 lint_dir="$(mktemp -d)"; trap 'rm -rf "${lint_dir}"' EXIT
-lint() {  # $1 = diff filter, rest = patch-lint.py flags
-  local filter="$1" f line; shift
+lint() {  # $1 = diff filter, $2 = ours|synced|all, rest = patch-lint.py flags
+  local filter="$1" which="$2" f line; shift 2
   rm -rf "${lint_dir:?}"/*
   while IFS= read -r f; do
+    case "${which}" in
+      ours)   ! synced_patch "${f}" || continue ;;
+      synced) synced_patch "${f}" || continue ;;
+    esac
     mkdir -p "${lint_dir}/$(dirname "${f}")"
     git show "${head}:${f}" > "${lint_dir}/${f}"
   done < <(changed_files --diff-filter="${filter}" -- '*.patch')
@@ -39,8 +52,9 @@ lint() {  # $1 = diff filter, rest = patch-lint.py flags
   while IFS= read -r line; do fail "${line}"; done \
     < <(cd "${lint_dir}" && find . -name '*.patch' | sed 's#^\./##' | sort | xargs python3 "${ci_root}/scripts/patch-lint.py" "$@" || true)
 }
-lint A --headers
-lint M
+lint A ours --headers
+lint A synced
+lint M all
 
 # --- pkgrel ---------------------------------------------------------------------------------------
 # pkgrel must go above the base's unless the version moved (version_lines, in ci.sh).

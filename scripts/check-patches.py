@@ -2,7 +2,8 @@
 # Build-time gate for the patch ledgers: a patch file and its PATCHES.md cannot drift. It fails on
 # (1) a dir of patches with no PATCHES.md, (2) a patch of ours with no Carried entry, (3) an entry
 # with no patch file, (4) a retired number that has a file again, (5) a number used twice in one
-# component or across kernel/common and the SoC trees (one series), (6) a kernel/<soc>/sync-keep
+# component or across kernel/common and the SoC trees (one series; a ledger's synced "ROCKNIX
+# 1000+" files sit outside it, as the synced SoC sets reuse numbers), (6) a kernel/<soc>/sync-keep
 # line its ledger's "Edits to synced files" does not name, (7) a ledger the root index lacks or
 # whose Base differs from the index. Numbers are the leading digits of a patch's file name; in a
 # SoC's synced 30-<soc> dir only 1000+ names are ours, less the ledger's "ROCKNIX 1000+" line.
@@ -119,16 +120,15 @@ def scan(root, files):
         for x in sorted(synced.get(comp, set()) - {x for x, _ in ours.get("rocknix:" + comp, [])}):
             hits.append("%s/PATCHES.md: ROCKNIX 1000+ lists %s, which has no file" % (comp, x))
 
-    # One kernel series: a number names one patch across kernel/common and every SoC tree.
+    # One kernel series: our number names one patch across kernel/common and every SoC tree.
     owner = {}
     for comp, pats in sorted(ours.items()):
-        tree = comp.replace("rocknix:", "")
-        if not tree.startswith("kernel/"):
+        if not comp.startswith("kernel/"):
             continue
         for x, rel in pats:
-            if x in owner and owner[x][0] != tree:
+            if x in owner and owner[x][0] != comp:
                 hits.append("%s: kernel number %s is also %s" % (rel, x, owner[x][1]))
-            owner.setdefault(x, (tree, rel))
+            owner.setdefault(x, (comp, rel))
 
     for comp, led in sorted(ledgers.items()):
         keep = os.path.join(root, comp, "sync-keep")

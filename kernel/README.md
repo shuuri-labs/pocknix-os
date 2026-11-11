@@ -59,7 +59,8 @@ new SoC adds no boot scripts.
 - **Config**: never edit `config/`; add a `scripts/config` delta (in build-kernel.sh for every
   SoC, in `config-delta` for one).
 
-ROCKNIX ships some 1000+ files of its own, so check a new number against the synced dirs.
+ROCKNIX ships some 1000+ files of its own (each ledger's `ROCKNIX 1000+` line). `make check`
+keeps them out of our series, so check a new number against them by hand.
 
 ## Syncing from ROCKNIX
 
