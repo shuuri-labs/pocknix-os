@@ -69,6 +69,13 @@ Last rebased: 2026-11-11 (DPU colour LUTs).
   wants no colour still lights when the DSPPs are all taken. Needs: 1121. Trap: DSPPs go to
   whoever lights first; a CRTC lit without one refuses colour until a modeset frees a pair, and
   that modeset is the freeze-prone kind (Thor + DP dock, untested). Source: ours.
+- **1127** A command-mode panel that lost a frame comes back on the first mode switch instead of the
+  second: a failed display-off is reported and then ignored, so the panel core stops keeping the
+  panel marked enabled and stops skipping the next enable, backlight included. Applies: Thor,
+  Odin 2 Portal (the driver exists per SoC; only sm8550 carries the patch, and only the Thor's
+  icna3520 has been seen to wedge). Trap: the DSI controller is still wedged while the panel's
+  disable runs, so its DCS writes fail by design; unprepare drops the rails and resets the panel,
+  and prepare re-sends the init sequence. Source: ours.
 
 ### Haptics
 
@@ -109,7 +116,8 @@ The local delta `kernel/sm8550/sync-keep` restores after each make sync.
 
 ## Not taken
 
-None.
+- Auto-recovery in the DPU after a command-mode kickoff timeout: the timeout path clears its own
+  reset flag, so nothing later can tell it happened; 1127 makes the user's next modeset enough.
 
 ## Retired numbers
 
