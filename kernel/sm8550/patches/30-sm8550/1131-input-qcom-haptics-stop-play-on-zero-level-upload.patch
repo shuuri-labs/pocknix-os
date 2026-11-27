@@ -1,0 +1,76 @@
+From: SaveThePolarBearz <SaveThePolarBearz@users.noreply.github.com>
+Subject: [PATCH] input: qcom-hv-haptics: stop play on a zero-level upload
+
+A level-0 upload of a constant effect is how clients say "stop": Steam fades
+rumble by re-uploading the same FF_CONSTANT at level 0 rather than erasing it.
+The busy branch of haptics_upload_effect() recognises that case but answers it
+with set_gain(dev, 1) plus a stop_work delayed by 5s, so the effect outlives the
+client's stop by five seconds. The dev_dbg beside it says 500ms and the code
+schedules 5000. Observed on an AYN Thor with dynamic debug on:
+
+  02:41:39 upload constant effect, length = 65535ms, amplitude = 0x7f
+  02:41:39 playback val = 1
+  02:41:39 tried to upload an effect while the chip was busy playing, setting gain...
+  02:41:39 scheduling stop after 500ms, because gain is zero
+  02:41:39 playback val = 1
+  02:41:44 stopped play completely
+
+The 5s is not arbitrary: haptics_enable_play(chip, false) clears PLAY_EN and
+haptics_wait_brake_complete() then polls HPWR_INTF for HPWR_DISABLED inside a
+window of brake_length + t_lra, which is ~15ms with a t_lra of 5880us.
+Disabling while the coil is still driven leaves the interface at HPWR_READY for
+the whole window, the poll times out, and the driver falls back to
+haptics_toggle_module_enable() - a full HAPTICS_EN toggle on every stop.
+Measured on this board after shortening the delay to zero:
+
+  wait 14582 us for brake pattern to complete
+  polling HPWR_INTF timeout 6, value = 3
+  poll HPWR_DISABLED failed after stopped play
+
+Waiting 5s avoided that only because set_gain_work had long since scaled the
+DIRECT_PLAY amplitude to 0xff * 1 / 0x7fff = 0, so the interface had idled to
+HPWR_DISABLED before play was disabled. Keep that order and make the wait short
+instead: cut the drive, then disable 200ms later. The motor is silent from the
+first half, so the second half is inaudible, and the poll stays inside its
+window.
+
+set_gain(dev, 1) rather than 0 because haptics_set_gain() returns early on a
+zero gain. The stop stays deferred like the rest of this driver's hardware
+paths, since FF callbacks run with the input event lock held.
+
+haptics_playback() also ignores EV_FF with value 0, but that is not a path this
+device sees: the rsinput bridge routes a zero playback value to haptics_erase(),
+and ff-core's erase_effect() calls playback(0) and erase() back to back, so
+erase - which already stops - wins. haptics_erase() is left alone here.
+
+---
+--- a/drivers/input/misc/qcom-hv-haptics.c
++++ b/drivers/input/misc/qcom-hv-haptics.c
+@@ -2738,16 +2738,18 @@
+ 		pr_debug("tried to upload an effect while the chip was busy playing, setting gain...\n");
+ 
+ 		if (gain == 0) {
+-			//The purpose of scheduling a stop_work work is that if the program calls playback afterwards, it will play
+-			// for a very short time using the previous gain
+-			// ( Like Aethersx2, it likes to call playback with zero value EVEN when amplitude is zero)
+-			//We cant stop the playback now, so schedule rumble stop after 5s
+-			//and set the gain to a low value (essentially zero)
+-
+-			dev_dbg(chip->dev, "scheduling stop after 500ms, because gain is zero\n");
+-
++			/*
++			 * A zero-level upload is how clients say "stop": Steam fades
++			 * rumble by re-uploading the same effect at level 0 rather than
++			 * erasing it. Cut the drive now - DIRECT_PLAY writes amplitude 0 -
++			 * and disable play shortly after. Disabling while the coil is
++			 * still driven does not reach HPWR_DISABLED inside
++			 * haptics_wait_brake_complete()'s window (t_lra * 2.5, ~15ms
++			 * here), and that timeout toggles HAPTICS_EN as its fallback.
++			 */
++			dev_dbg(chip->dev, "gain is zero, stopping play\n");
+ 			dev->ff->set_gain(dev, 1);
+-			schedule_delayed_work(&chip->stop_work, msecs_to_jiffies(5000));
++			schedule_delayed_work(&chip->stop_work, msecs_to_jiffies(200));
+ 		} else {
+ 			dev_dbg(chip->dev, "Setting gain to %hu...\n", gain);
+ 

@@ -92,6 +92,17 @@ Last rebased: 2026-11-11 (DPU colour LUTs).
 - **1117** A gain update queued just before sleep no longer runs into resume: haptics suspend
   cancels the set-gain work with the playback and stop work. Needs: ROCKNIX 1005. Source: the
   suspend hunk of armada 1003.
+- **1131** Rumble stops when the client says stop: a zero-level upload of a constant effect
+  cuts the drive and then disables play, 200ms apart. Before, it left the LRA's stop delayed
+  by 5s (its `dev_dbg` says 500ms, the code says 5000), so a faded rumble outlived the
+  client's stop by five seconds. The gap between the two halves is not polish:
+  `haptics_enable_play(false)` clears PLAY_EN and `haptics_wait_brake_complete()` then polls
+  HPWR_INTF for `HPWR_DISABLED` inside a window of brake_length + t_lra (~15ms at this
+  board's `qcom,lra-period-us = <5880>`). Disabling while the coil is still driven leaves the
+  interface at `HPWR_READY` for the whole window, the poll times out, and the driver toggles
+  HAPTICS_EN as its fallback. `haptics_playback()`'s ignoring `EV_FF` value 0 is left alone:
+  the rsinput bridge sends a zero playback value to `haptics_erase()`, which already stops.
+  Needs: ROCKNIX 1002, 1005. Source: ours.
 
 ## Edits to synced files
 
