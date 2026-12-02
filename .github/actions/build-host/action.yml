@@ -9,7 +9,10 @@ runs:
   steps:
     - name: Host deps (the build bootstraps its own ALARM chroot)
       shell: bash
-      run: sudo apt-get install -y -qq libarchive-tools curl rsync >/dev/null
+      # The runner image's package list goes stale, and apt then 404s on a superseded .deb.
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq libarchive-tools curl rsync >/dev/null
     - id: alarm
       shell: bash
       run: echo "tarball=$(grep -o 'ArchLinuxARM-aarch64-[0-9]*\.tar\.gz' config/pocknix.conf | head -1)" >> "${GITHUB_OUTPUT}"
