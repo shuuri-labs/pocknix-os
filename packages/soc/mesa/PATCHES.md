@@ -4,13 +4,13 @@ What this package carries and why, one entry per patch. How each patch works is 
 
 ## Base
 
-26.3.0 tarball, epoch=2
+26.3.1 tarball, epoch=2
 
 Build: VERSION is rewritten to `-pocknix<epoch>.<pkgrel>` (CEF GPU-cache bust). vulkan-freedreno
 also ships `/usr/share/pocknix/vk-arm/<pkgver>/icd.json`, so pocknix-turnip-arm must never pin
 mesa's series.
 
-Last rebased: 2026-11-10 (26.3.0 bump).
+Last rebased: 2026-12-02 (26.3.1 bump).
 
 ## Carried
 
