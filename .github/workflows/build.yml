@@ -40,6 +40,7 @@ jobs:
           echo "syntax OK"
       - name: shellcheck (informational)
         run: |
+          sudo apt-get update -qq
           sudo apt-get install -y -qq shellcheck >/dev/null
           shellcheck -S warning scripts/*.sh || true
       - name: make check (every SoC family, perfd profiles, package placement)
