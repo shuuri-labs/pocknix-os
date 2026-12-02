@@ -95,7 +95,8 @@ The local delta `kernel/sm8550/sync-keep` restores after each make sync.
   panel orientation, so a kernel-side rotation landed touch 90 degrees off); the lid wakes only
   on opening, with a pull-up on its open-drain hall line, so closing it on a sleeping Thor no
   longer wakes it (same armada patch); the lower panel's brightness curve properties
-  (`pocknix,brightness-gamma-milli`, `pocknix,brightness-min`), per unit (1115).
+  (`pocknix,brightness-gamma-milli`, `pocknix,brightness-min`), per unit (1115); haptics driven
+  as an LRA (no `use-erm`, 1300 mV node and effects 0-5, the stock Android drive; thorch PR #40).
 - `kernel/sm8550/dts/qcom/qcs8550-retroidpocket-rp6.dts`: haptics driven as an LRA (no
   `use-erm`, 1300 mV node and effect drive, effect auto-res off, stock effect_0 pattern; armada
   PR #694, values from the stock Android board-id 0x1001f overlay). Nova and top-dpad include
