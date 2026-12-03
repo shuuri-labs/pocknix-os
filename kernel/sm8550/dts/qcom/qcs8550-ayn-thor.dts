@@ -449,6 +449,37 @@
 	qcom,te-source = "mdp_vsync_s";
 };
 
+&pm8550b_hv_haptics {
+	/* An LRA, not an ERM: as an ERM it only ticks at start and stop. Effects are
+	 * held at the stock 1300 mV too, since more risks the actuator. */
+	/delete-property/ qcom,use-erm;
+	qcom,vmax-mv = <1300>;
+
+	effect_0 {
+		qcom,wf-vmax-mv = <1300>;
+	};
+
+	effect_1 {
+		qcom,wf-vmax-mv = <1300>;
+	};
+
+	effect_2 {
+		qcom,wf-vmax-mv = <1300>;
+	};
+
+	effect_3 {
+		qcom,wf-vmax-mv = <1300>;
+	};
+
+	effect_4 {
+		qcom,wf-vmax-mv = <1300>;
+	};
+
+	effect_5 {
+		qcom,wf-vmax-mv = <1300>;
+	};
+};
+
 &tlmm {
 	key_ayn_n: key-ayn-n-state {
 		pins = "gpio41";
