@@ -29,9 +29,10 @@ lower plane and re-binds the upper plane; the upper plane moves from SSPP 12
 to SSPP 11 in that commit and its frame is lost. Crossing in the other
 direction, where the video-mode CRTC takes the freed SSPP, is harmless.
 
-Prefer the plane's current SSPP when it still satisfies the requirements.
-Assignment stays put for a plane that is already running, and the search is
-unchanged for a plane that has no usable pipe of its own or whose pipe is
+Prefer the plane's current SSPP when it still satisfies the requirements,
+tested before the DMA/RGB/VIG passes so a plane that stops scaling keeps its
+pipe. Assignment stays put for a plane that is already running, and the search
+is unchanged for a plane that has no usable pipe of its own or whose pipe is
 claimed earlier in the same commit.
 
 ---
@@ -49,24 +50,15 @@ claimed earlier in the same commit.
  			     struct drm_crtc *crtc);
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_rm.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_rm.c
-@@ -785,41 +785,72 @@
+@@ -785,6 +785,29 @@
  	return ret;
  }
  
-+static bool dpu_rm_sspp_usable(struct dpu_rm *rm,
-+			       struct dpu_global_state *global_state,
++static bool dpu_rm_sspp_usable(struct dpu_global_state *global_state,
 +			       struct dpu_rm_sspp_requirements *reqs,
-+			       unsigned int type, int i)
++			       struct dpu_hw_sspp *hw_sspp)
 +{
-+	struct dpu_hw_sspp *hw_sspp = rm->hw_sspp[i];
-+
-+	if (!hw_sspp)
-+		return false;
-+
-+	if (global_state->sspp_to_crtc_id[i])
-+		return false;
-+
-+	if (hw_sspp->cap->type != type)
++	if (global_state->sspp_to_crtc_id[hw_sspp->idx - SSPP_NONE])
 +		return false;
 +
 +	if (reqs->scale && !hw_sspp->cap->sblk->scaler_blk.len)
@@ -88,46 +80,25 @@ claimed earlier in the same commit.
  static struct dpu_hw_sspp *dpu_rm_try_sspp(struct dpu_rm *rm,
  					   struct dpu_global_state *global_state,
  					   struct drm_crtc *crtc,
- 					   struct dpu_rm_sspp_requirements *reqs,
--					   unsigned int type)
-+					   unsigned int type,
-+					   struct dpu_hw_sspp *pref)
- {
- 	uint32_t crtc_id = crtc->base.id;
--	struct dpu_hw_sspp *hw_sspp;
+@@ -796,33 +819,19 @@
  	int i;
  
--	for (i = 0; i < ARRAY_SIZE(rm->hw_sspp); i++) {
+ 	for (i = 0; i < ARRAY_SIZE(rm->hw_sspp); i++) {
 -		if (!rm->hw_sspp[i])
--			continue;
-+	/*
-+	 * Prefer the SSPP the plane is already using whenever it still fits.
-+	 * Re-binding an active plane to a different SSPP leaves the old pipe
-+	 * armed, and the first frame after the move may then never complete;
-+	 * on a command-mode CTL that wedges the whole pipeline.
-+	 */
-+	if (pref) {
-+		for (i = 0; i < ARRAY_SIZE(rm->hw_sspp); i++) {
-+			if (rm->hw_sspp[i] != pref)
-+				continue;
++		hw_sspp = rm->hw_sspp[i];
++		if (!hw_sspp)
+ 			continue;
  
 -		if (global_state->sspp_to_crtc_id[i])
 -			continue;
-+			if (!dpu_rm_sspp_usable(rm, global_state, reqs, type, i))
-+				break;
- 
+-
 -		hw_sspp = rm->hw_sspp[i];
-+			global_state->sspp_to_crtc_id[i] = crtc_id;
- 
--		if (hw_sspp->cap->type != type)
--			continue;
-+			return pref;
-+		}
-+	}
+-
+ 		if (hw_sspp->cap->type != type)
+ 			continue;
  
 -		if (reqs->scale && !hw_sspp->cap->sblk->scaler_blk.len)
-+	for (i = 0; i < ARRAY_SIZE(rm->hw_sspp); i++) {
-+		if (!dpu_rm_sspp_usable(rm, global_state, reqs, type, i))
++		if (!dpu_rm_sspp_usable(global_state, reqs, hw_sspp))
  			continue;
  
 -		// TODO: QSEED2 and RGB scalers are not yet supported
@@ -142,8 +113,12 @@ claimed earlier in the same commit.
 -
  		global_state->sspp_to_crtc_id[i] = crtc_id;
  
- 		return rm->hw_sspp[i];
-@@ -834,20 +865,22 @@
+-		return rm->hw_sspp[i];
++		return hw_sspp;
+ 	}
+ 
+ 	return NULL;
+@@ -834,14 +843,27 @@
   * @global_state: private global state
   * @crtc: DRM CRTC handle
   * @reqs: SSPP required features
@@ -158,18 +133,20 @@ claimed earlier in the same commit.
  {
  	struct dpu_hw_sspp *hw_sspp = NULL;
  
++	/*
++	 * Prefer the SSPP the plane is already using, before the type passes, so a
++	 * plane that stops scaling keeps its pipe. Re-binding an active plane leaves
++	 * the old pipe armed and the first frame after the move may never complete;
++	 * on a command-mode CTL that wedges the whole pipeline.
++	 */
++	if (pref && dpu_rm_sspp_usable(global_state, reqs, pref)) {
++		global_state->sspp_to_crtc_id[pref->idx - SSPP_NONE] = crtc->base.id;
++		return pref;
++	}
++
  	if (!reqs->scale && !reqs->yuv)
--		hw_sspp = dpu_rm_try_sspp(rm, global_state, crtc, reqs, SSPP_TYPE_DMA);
-+		hw_sspp = dpu_rm_try_sspp(rm, global_state, crtc, reqs, SSPP_TYPE_DMA, pref);
+ 		hw_sspp = dpu_rm_try_sspp(rm, global_state, crtc, reqs, SSPP_TYPE_DMA);
  	if (!hw_sspp && !reqs->yuv)
--		hw_sspp = dpu_rm_try_sspp(rm, global_state, crtc, reqs, SSPP_TYPE_RGB);
-+		hw_sspp = dpu_rm_try_sspp(rm, global_state, crtc, reqs, SSPP_TYPE_RGB, pref);
- 	if (!hw_sspp)
--		hw_sspp = dpu_rm_try_sspp(rm, global_state, crtc, reqs, SSPP_TYPE_VIG);
-+		hw_sspp = dpu_rm_try_sspp(rm, global_state, crtc, reqs, SSPP_TYPE_VIG, pref);
- 
- 	return hw_sspp;
- }
 --- a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
 +++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
 @@ -1254,7 +1254,9 @@
