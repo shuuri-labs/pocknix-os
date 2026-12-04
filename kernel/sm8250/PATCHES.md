@@ -31,6 +31,8 @@ Last rebased: 2026-11-06 (s2idle stack 3).
 
 ### Suspend
 
+- **1098** Lets Linux vote XO off in sleep, together with 1097; no drain change on its own yet.
+  Needs: 1097. Source: ours; goes upstream (`drm/msm/dsi`).
 - **1118** DDR can self-refresh in sleep: the CPU to DDR interconnect votes are tagged active-only,
   so they leave the sleep set. Source: gennro, via kettlelinux 0114 and armada 0568.
 
