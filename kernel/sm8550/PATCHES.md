@@ -76,6 +76,11 @@ Last rebased: 2026-11-11 (DPU colour LUTs).
   icna3520 has been seen to wedge). Trap: the DSI controller is still wedged while the panel's
   disable runs, so its DCS writes fail by design; unprepare drops the rails and resets the panel,
   and prepare re-sends the init sequence. Source: ours.
+- **1130** A plane that is already running keeps its SSPP. The DPU gave a plane the lowest free
+  matching pipe, so with both CRTCs lit the upper cursor re-bound from SSPP 12 to 11, its frame
+  never completed, and the panel showed static until a modeset. Applies: sm8550. Trap: a plane
+  whose current pipe no longer fits (scaling, YUV, rotation) is still moved, and a move is still
+  unsafe. Source: ours.
 
 ### Haptics
 
