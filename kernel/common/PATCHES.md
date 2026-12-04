@@ -15,6 +15,9 @@ Last rebased: 2026-11-06 (s2idle stack 3).
 
 ### UFS storage
 
+- **1111** UFS management queries cannot deadlock clock scaling by waiting on a
+  quiesced shared tagset while holding the scaling read lock. Applies: every SoC.
+  Source: upstream 2327df6d2a29. Drop: when the pinned base includes the fix.
 - **1001** The UFS controller's interrupt no longer stays masked for good after a failed host reset.
   Source: jaewun (thor-suspend-fixes).
 - **1007** A UFS link that fails to wake after a clock change reports the failure, so the clock
