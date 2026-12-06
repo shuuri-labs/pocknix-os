@@ -80,6 +80,12 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   Source: Ajay Kumar Nandam's LKML v1 series "ASoC: codecs: lpass-macro: manage clocks in runtime
   PM", 2026-09-28, verbatim. Trap: they rewrite what 1101-1106 add, so dropping 1101-1106 at a
   7.3 base means rebasing these in the same change. Drop: at a kernel base that carries them.
+- **1145** `q6afe` LPASS core HW clock vote responses no longer lose the returned `client_handle`,
+  fixing `-EINVAL` / error 1 on every unvote. Applies: q6afe boards (sm8250); inert on sm8550,
+  which votes through q6prm. Source: mainline commit `f3c7bee984aa` (Val Packett), verbatim.
+  Drop: at a kernel base that carries it.
+- **1146** `q6afe_unvote_lpass_core_hw()` waits for the APR devote response instead of leaving
+  `0x100f6` logged as an unknown command. Applies: as 1145. Needs: 1145. Source: ours.
 - **1108** SoundWire masters that support clock stop runtime-suspend across system sleep; a bus
   without it (the sm8250 WSA881x speaker bus) is left alone so the speakers play after wake.
   Trap: sm8250's 99-wcd938x-nosleep.rules pins the headphone codec active, and its master is
