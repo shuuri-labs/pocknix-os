@@ -1,0 +1,35 @@
+From: Ondřej Herman <herman.ondrej2@gmail.com>
+Subject: [PATCH] pinctrl: qcom: sm8250-lpass-lpi: force runtime suspend across system sleep
+
+pinctrl-sm8250-lpass-lpi currently registers only RUNTIME_PM_OPS(). When
+WCD9380 SoundWire codecs are kept runtime-active while awake (for example,
+by udev rules preserving headphone jack detection), their SoundWire masters
+hold a runtime PM supplier reference on 33c0000.pinctrl. During s2idle,
+soundwire-qcom and the LPASS macro drivers force-suspend via
+pm_runtime_force_suspend(), but 33c0000.pinctrl remains active and holds
+the last prepare counts on LPASS_HW_DCODEC, LPASS_HW_MACRO, and the TX core
+clocks, preventing the ADSP from idling and blocking DDR/CXSD/AOSD collapse.
+
+Switch lpi_pinctrl_pm_ops to DEFINE_RUNTIME_DEV_PM_OPS() so the pinctrl
+block force-suspends its PM clocks across system sleep while keeping jack
+detection runtime-active when awake.
+
+---
+ drivers/pinctrl/qcom/pinctrl-sm8250-lpass-lpi.c | 5 ++---
+ 1 file changed, 2 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/pinctrl/qcom/pinctrl-sm8250-lpass-lpi.c b/drivers/pinctrl/qcom/pinctrl-sm8250-lpass-lpi.c
+--- a/drivers/pinctrl/qcom/pinctrl-sm8250-lpass-lpi.c
++++ b/drivers/pinctrl/qcom/pinctrl-sm8250-lpass-lpi.c
+@@ -136,9 +136,8 @@ static const struct of_device_id lpi_pinctrl_of_match[] = {
+ };
+ MODULE_DEVICE_TABLE(of, lpi_pinctrl_of_match);
+ 
+-static const struct dev_pm_ops lpi_pinctrl_pm_ops = {
+-	RUNTIME_PM_OPS(pm_clk_suspend, pm_clk_resume, NULL)
+-};
++static DEFINE_RUNTIME_DEV_PM_OPS(lpi_pinctrl_pm_ops, pm_clk_suspend,
++				 pm_clk_resume, NULL);
+ 
+ static struct platform_driver lpi_pinctrl_driver = {
+ 	.driver = {

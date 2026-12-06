@@ -47,6 +47,9 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   unused `PARF_INT_LINK_UP` and `PARF_INT_LTR` interrupts are masked before training and any
   pending `PARF_INT_ALL_STATUS` bits are acknowledged before `dw_pcie_suspend_noirq()`. Applies:
   SM8250 (`qcom,pcie-sm8250`). Source: ours.
+- **1150** `pinctrl-sm8250-lpass-lpi` force-runtime-suspends across system sleep, so pinning
+  WCD9380 active while awake (`99-wcd938x-nosleep.rules`) no longer keeps ADSP out of sleep in
+  s2idle. Source: ours.
 - **1151** The htr3212 stick LEDs get PM ops, so they release the rail they share with the MCU.
   Source: armada PR #545, same as SM8550 1056. Drop: once the synced driver carries the PM ops
   (ROCKNIX's sm8750 copy already does).
