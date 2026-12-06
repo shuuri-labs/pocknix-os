@@ -68,6 +68,9 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   armada 0519.
 - **1099** smp2p resets its inbound state only after a remote restart, so the ADSP ready and
   handover bits are no longer replayed on every notification. Source: armada 0569.
+- **1147** `dwc3-qcom-legacy` no longer re-enables its clocks and 2.5 GB/s sleep-set DDR vote on
+  system resume when it was already runtime-suspended. Applies: legacy dwc3-qcom glue (sm8250);
+  inert on sm8550's flattened dwc3-qcom. Source: ours.
 
 ### Audio across sleep
 
