@@ -71,6 +71,9 @@ Last rebased: 2026-11-06 (s2idle stack 3).
 - **1135** Each CPU cluster drops to its lowest frequency for sleep instead of keeping the
   last one, so spurious wakes in s2idle run cheap. Source: Neil Armstrong (Linaro), carried in
   Valve's Steam Frame kernel as a1190a326d84; not upstream. Drop: if upstream takes it.
+- **1147** `dwc3-qcom-legacy` no longer re-enables its clocks and 2.5 GB/s sleep-set DDR vote on
+  system resume when it was already runtime-suspended. Applies: legacy dwc3-qcom glue (sm8250);
+  inert on sm8550's flattened dwc3-qcom. Source: ours.
 
 ### Audio across sleep
 

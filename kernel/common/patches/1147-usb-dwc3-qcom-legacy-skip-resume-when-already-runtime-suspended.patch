@@ -1,0 +1,51 @@
+From: Ondřej Herman <herman.ondrej2@gmail.com>
+Subject: [PATCH] usb: dwc3: qcom-legacy: skip system resume when already runtime suspended
+
+When the legacy dwc3-qcom glue is already runtime suspended at system sleep
+entry, dwc3_qcom_pm_suspend() is a no-op. Calling dwc3_qcom_resume() from
+dwc3_qcom_pm_resume() then re-enables the controller clocks and the usb-ddr
+interconnect vote while the device's runtime PM status remains suspended,
+so nothing ever suspends it again and the stale DDR bandwidth vote stays
+active across subsequent suspends.
+
+Skip the hardware resume in dwc3_qcom_pm_resume() when the device is
+already runtime suspended and let runtime PM resume it on demand. In host
+mode, qcom_dwc3_resume_irq() ignores wakeup interrupts while pm_suspended
+is set, so request a runtime resume of the xHCI device to pick up a connect
+event that woke the system.
+
+---
+ drivers/usb/dwc3/dwc3-qcom-legacy.c |   22 ++++++++++++++++++++++
+ 1 file changed, 22 insertions(+)
+
+--- a/drivers/usb/dwc3/dwc3-qcom-legacy.c
++++ b/drivers/usb/dwc3/dwc3-qcom-legacy.c
+@@ -884,6 +884,28 @@
+ 	bool wakeup = device_may_wakeup(dev);
+ 	int ret;
+ 
++	/*
++	 * If the glue was already runtime suspended when system sleep began,
++	 * dwc3_qcom_pm_suspend() was a no-op. Leave the hardware suspended:
++	 * resuming it here would re-enable the clocks and the usb-ddr
++	 * interconnect vote while the runtime PM status stays "suspended",
++	 * so nothing would ever suspend it again.
++	 */
++	if (pm_runtime_status_suspended(dev)) {
++		qcom->pm_suspended = false;
++		/*
++		 * qcom_dwc3_resume_irq() ignores wakeup interrupts while
++		 * pm_suspended is set, so let the host controller check for
++		 * a pending connect event now.
++		 */
++		if (dwc3_qcom_is_host(qcom)) {
++			struct dwc3 *dwc = platform_get_drvdata(qcom->dwc3);
++
++			pm_request_resume(&dwc->xhci->dev);
++		}
++		return 0;
++	}
++
+ 	ret = dwc3_qcom_resume(qcom, wakeup);
+ 	if (ret)
+ 		return ret;
