@@ -39,6 +39,10 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   Needs: 1097. Source: ours; goes upstream (`drm/msm/dsi`). Drop: once mainline has it.
 - **1118** DDR can self-refresh in sleep: the CPU to DDR interconnect votes are tagged active-only,
   so they leave the sleep set. Source: gennro, via kettlelinux 0114 and armada 0568.
+- **1148** `qce` crypto engine drops its permanent 393.6 MB/s sleep-set DDR interconnect vote on
+  idle and suspend via runtime PM and ICC scaling. Source: Udit Tiwari's LKML v6 series. Trap:
+  sm8550 carries the identical patch from its ROCKNIX sync, so it stays per SoC: in `common/` it
+  would apply twice there. Drop: at a kernel base that carries it.
 - **1151** The htr3212 stick LEDs get PM ops, so they release the rail they share with the MCU.
   Source: armada PR #545, same as SM8550 1056. Drop: once the synced driver carries the PM ops
   (ROCKNIX's sm8750 copy already does).
