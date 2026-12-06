@@ -1,0 +1,42 @@
+From: Ondřej Herman <herman.ondrej2@gmail.com>
+Subject: [PATCH] ASoC: qcom: qdsp6: q6afe: handle LPASS core HW devote response synchronously
+
+q6afe_unvote_lpass_core_hw() sends AFE_CMD_REMOTE_LPASS_CORE_HW_DEVOTE_REQUEST
+using apr_send_pkt() without waiting for the APR_BASIC_RSP_RESULT reply, and
+q6afe_callback() does not handle that opcode, logging "Unknown cmd 0x100f6"
+whenever an LPASS macro clock is unprepared during runtime suspend.
+
+Handle AFE_CMD_REMOTE_LPASS_CORE_HW_DEVOTE_REQUEST in q6afe_callback() and
+send the devote command synchronously via afe_apr_send_pkt() so the unvote
+completes cleanly before returning.
+
+---
+ sound/soc/qcom/qdsp6/q6afe.c | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/sound/soc/qcom/qdsp6/q6afe.c b/sound/soc/qcom/qdsp6/q6afe.c
+--- a/sound/soc/qcom/qdsp6/q6afe.c
++++ b/sound/soc/qcom/qdsp6/q6afe.c
+@@ -997,6 +997,10 @@ static int q6afe_callback(struct apr_device *adev, const struct apr_resp_pkt *da
+ 				wake_up(&afe->wait);
+ 			}
+ 			break;
++		case AFE_CMD_REMOTE_LPASS_CORE_HW_DEVOTE_REQUEST:
++			afe->result = *res;
++			wake_up(&afe->wait);
++			break;
+ 		default:
+ 			dev_err(afe->dev, "Unknown cmd 0x%x\n",	res->opcode);
+ 			break;
+@@ -1893,8 +1897,9 @@ int q6afe_unvote_lpass_core_hw(struct device *dev, uint32_t hw_block_id,
+ 	vote_cfg->hw_block_id = hw_block_id;
+ 	vote_cfg->client_handle = client_handle;
+ 
+-	ret = apr_send_pkt(afe->apr, pkt);
+-	if (ret < 0)
++	ret = afe_apr_send_pkt(afe, pkt, NULL,
++			       AFE_CMD_REMOTE_LPASS_CORE_HW_DEVOTE_REQUEST);
++	if (ret)
+ 		dev_err(afe->dev, "AFE failed to unvote (%d)\n", hw_block_id);
+ 
+ 	return ret;
