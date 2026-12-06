@@ -1,0 +1,57 @@
+From: Ondřej Herman <herman.ondrej2@gmail.com>
+Subject: [PATCH] PCI: qcom: mask and clear unused PARF interrupts on SM8250
+
+On SM8250, leaving PARF_INT_LINK_UP (bit 13) or PARF_INT_LTR (bit 5) enabled or unacknowledged in PARF_INT_ALL_STATUS across PCIe teardown prevents DDR/CXSD/AOSD power collapse. Mask both bits before link training and acknowledge any pending PARF_INT_ALL_STATUS bits before dw_pcie_suspend_noirq() tears down the controller.
+
+---
+
+--- a/drivers/pci/controller/dwc/pcie-qcom.c
++++ b/drivers/pci/controller/dwc/pcie-qcom.c
+@@ -56,6 +56,11 @@
+ #define PARF_AXI_MSTR_WR_ADDR_HALT_V2		0x1a8
+ #define PARF_Q2A_FLUSH				0x1ac
+ #define PARF_LTSSM				0x1b0
++#define PARF_INT_ALL_STATUS			0x224
++#define PARF_INT_ALL_CLEAR			0x228
++#define PARF_INT_ALL_MASK			0x22c
++#define PARF_INT_LTR				BIT(5)
++#define PARF_INT_LINK_UP			BIT(13)
+ #define PARF_SID_OFFSET				0x234
+ #define PARF_BDF_TRANSLATE_CFG			0x24c
+ #define PARF_DBI_BASE_ADDR_V2			0x350
+@@ -331,6 +336,18 @@
+ 	if (pcie_get_link_speed(pci->max_link_speed) == PCIE_SPEED_16_0GT)
+ 		qcom_pcie_common_set_16gt_lane_margining(pci);
+ 
++	/*
++	 * Enabled LINK_UP or LTR PARF interrupts carried unacknowledged
++	 * through teardown prevent DDR/CXSD/AOSD collapse on SM8250.
++	 */
++	if (of_device_is_compatible(pci->dev->of_node, "qcom,pcie-sm8250")) {
++		u32 mask = readl(pcie->parf + PARF_INT_ALL_MASK);
++
++		writel(mask & ~(PARF_INT_LINK_UP | PARF_INT_LTR),
++		       pcie->parf + PARF_INT_ALL_MASK);
++		readl(pcie->parf + PARF_INT_ALL_MASK);
++	}
++
+ 	/* Enable Link Training state machine */
+ 	if (pcie->cfg->ops->ltssm_enable)
+ 		pcie->cfg->ops->ltssm_enable(pcie);
+@@ -2273,6 +2290,16 @@
+ 	if (!pcie)
+ 		return 0;
+ 
++	if (of_device_is_compatible(dev->of_node, "qcom,pcie-sm8250") &&
++	    !pcie->pci->suspended) {
++		u32 status = readl(pcie->parf + PARF_INT_ALL_STATUS);
++
++		if (status) {
++			writel(status, pcie->parf + PARF_INT_ALL_CLEAR);
++			readl(pcie->parf + PARF_INT_ALL_STATUS);
++		}
++	}
++
+ 	ret = dw_pcie_suspend_noirq(pcie->pci);
+ 	if (ret)
+ 		return ret;

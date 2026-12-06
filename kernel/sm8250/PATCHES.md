@@ -43,6 +43,10 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   idle and suspend via runtime PM and ICC scaling. Source: Udit Tiwari's LKML v6 series. Trap:
   sm8550 carries the identical patch from its ROCKNIX sync, so it stays per SoC: in `common/` it
   would apply twice there. Drop: at a kernel base that carries it.
+- **1149** DDR/CXSD/AOSD collapse survives repeated PCIe teardown cycles after Wi-Fi association:
+  unused `PARF_INT_LINK_UP` and `PARF_INT_LTR` interrupts are masked before training and any
+  pending `PARF_INT_ALL_STATUS` bits are acknowledged before `dw_pcie_suspend_noirq()`. Applies:
+  SM8250 (`qcom,pcie-sm8250`). Source: ours.
 - **1151** The htr3212 stick LEDs get PM ops, so they release the rail they share with the MCU.
   Source: armada PR #545, same as SM8550 1056. Drop: once the synced driver carries the PM ops
   (ROCKNIX's sm8750 copy already does).
