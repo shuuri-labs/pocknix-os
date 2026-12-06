@@ -91,8 +91,8 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   `0x100f6` logged as an unknown command. Applies: as 1145. Needs: 1145. Source: ours.
 - **1108** SoundWire masters that support clock stop runtime-suspend across system sleep; a bus
   without it (the sm8250 WSA881x speaker bus) is left alone so the speakers play after wake.
-  Trap: sm8250's 99-wcd938x-nosleep.rules pins the headphone codec active, and its master is
-  still force-suspended; check jack detection after wake. Source: armada 0564 (with PR #759).
+  sm8250 `99-wcd938x-nosleep.rules` keep jack detection active while awake, sm8250 1150 lets
+  the LPASS pinctrl clocks suspend during sleep. Source: armada 0564 (with PR #759).
 - **1109** A SoundWire slave that never finishes the clock-stop handshake (the PMIC haptics port
   0217:f002) is skipped, so it no longer stalls the bus on wake (heard as a speaker pop).
   Needs: 1108 to matter. Source: armada 0570.
