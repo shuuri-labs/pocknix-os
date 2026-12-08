@@ -34,13 +34,11 @@ TabPage {
     }
     // The launch prompt and the row's button both confirm here: hold, because it rewrites the ABL.
     function askInstallAbl(title, lead) {
-        const repair = abl.state === "gptrepair"
         app.ask({
             title: title,
             text: lead
-                + (repair ? qsTr("Many Retroid units ship with a damaged partition table. Only one 4 KB header is rewritten, using this disk's own backup copy. No partition contents are touched, and the original header is kept.\n\n") : "")
                 + qsTr("This rewrites both bootloader slots on internal storage. Keep the device plugged in: if this is interrupted, it will not boot and will need a PC to recover. The current bootloader is backed up first, and each slot is checked after writing."),
-            confirmText: repair ? qsTr("Repair and install") : qsTr("Install OpenABL"),
+            confirmText: qsTr("Install OpenABL"),
             hold: true,
             danger: true,
             yes: () => {
@@ -72,7 +70,7 @@ TabPage {
     // Asked once per launch: a later update refuses to install without OpenABL.
     property bool ablAsked: false
     // Asked only where Install can run; needs_openabl alone also covers devices it cannot fix.
-    readonly property bool needsOpenAbl: abl.needs_openabl === "1" && ["differs", "mixed", "gptrepair"].includes(abl.state)
+    readonly property bool needsOpenAbl: abl.needs_openabl === "1" && ["differs", "mixed"].includes(abl.state)
     Job {
         id: ablJob
         onFinished: code => {
@@ -134,21 +132,18 @@ TabPage {
     }
     ActionRow {
         id: ablRow
-        visible: ["uptodate", "differs", "mixed", "gptrepair"].includes(page.abl.state)
+        visible: ["uptodate", "differs", "mixed"].includes(page.abl.state)
         title: qsTr("Bootloader (ABL)")
         description: page.abl.state === "uptodate" ? qsTr("OpenABL %1, up to date").arg(page.abl.shipped_version)
-            : page.abl.state === "gptrepair" ? qsTr("The partition table must be repaired before OpenABL %1 can be installed.").arg(page.abl.shipped_version)
             : page.abl.running_openabl && page.abl.needs_openabl === "1" ? qsTr("This device runs OpenABL %2. Future updates will require OpenABL %1.").arg(page.abl.shipped_version).arg(page.abl.running_openabl)
             : page.abl.running_openabl ? qsTr("OpenABL %1 is available (this device runs %2).").arg(page.abl.shipped_version).arg(page.abl.running_openabl)
             : qsTr("This device does not run OpenABL. Future updates will require OpenABL.")
         Button {
             visible: page.abl.state !== "uptodate"
             enabled: !page.app.logJobRunning
-            text: page.abl.state === "gptrepair" ? qsTr("Repair and install") : qsTr("Install")
+            text: qsTr("Install")
             kind: Button.Danger
-            onClicked: page.askInstallAbl(page.abl.state === "gptrepair"
-                ? qsTr("Repair the partition table and install the bootloader?")
-                : qsTr("Install OpenABL %1?").arg(page.abl.shipped_version), "")
+            onClicked: page.askInstallAbl(qsTr("Install OpenABL %1?").arg(page.abl.shipped_version), "")
         }
     }
 

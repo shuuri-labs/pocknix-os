@@ -28,7 +28,7 @@ source=('pocknix-sleep' 'sdam-debug-pre' 'sdam-debug-post'
         '10-pocknix-wheel'
         'pocknix-fancontrol' 'pocknix-fan-mode' '52-pocknix-fan-mode.rules' 'pocknix-lavd-mode'
         'pocknix-fancontrol.service' 'pocknix-lavd.service' 'pocknix-game-mode.conf'
-        'pocknix-update-abl' '52-pocknix-abl.rules' 'pocknix-gpt-abl'
+        'pocknix-update-abl' '52-pocknix-abl.rules'
         'pocknix-refresh-abl-kit' 'abl-kit.sh'
         'pocknix-gamepad-target' 'pocknix-gamepad-target.service'
         'pocknix-second-screen' 'pocknix-second-screen.service' '50-pocknix-second-screen.rules'
@@ -109,8 +109,6 @@ package() {
     "${pkgdir}/usr/lib/tmpfiles.d/pocknix-game-mode.conf"
 
   install -Dm755 "${srcdir}/pocknix-update-abl" "${pkgdir}/usr/bin/pocknix-update-abl"
-  # Not in PATH: it writes a partition table, and has exactly one caller.
-  install -Dm755 "${srcdir}/pocknix-gpt-abl" "${pkgdir}/usr/lib/pocknix/pocknix-gpt-abl"
   install -Dm755 "${srcdir}/pocknix-refresh-abl-kit" "${pkgdir}/usr/bin/pocknix-refresh-abl-kit"
   install -Dm644 "${srcdir}/abl-kit.sh" "${pkgdir}/usr/lib/pocknix/abl-kit.sh"
   install -Dm644 "${srcdir}/52-pocknix-abl.rules" \
