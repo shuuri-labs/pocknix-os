@@ -3,7 +3,7 @@
 # live in devices/<name>/packages/pocknix-bsp-<name>, which depends on this package.
 pkgname=pocknix-bsp-common
 pkgver=0.1.0
-pkgrel=41
+pkgrel=42
 pkgdesc="pocknix shared board support: sleep.d dispatcher, suspend hooks, power-key policy, session udev rules, wheel sudo, fan/scheduler daemons, ABL updater, second-screen touch policy, power profiles daemon, realtime priority ladder, deck session limits, kernel /flash deploy, coredump and journal storage caps, latency sysctls, zram swap, iwd Wi-Fi backend, speaker DSP"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -169,6 +169,9 @@ package() {
   ln -sf "../pocknix-repo-line.service" "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/pocknix-repo-line.service"
   install -Dm644 "${srcdir}/96-pocknix-repo-line.hook" \
     "${pkgdir}/usr/share/libalpm/hooks/96-pocknix-repo-line.hook"
+  # One-way: a device on OpenABL moves its pocknix repos to this update line for good.
+  install -d "${pkgdir}/usr/share/pocknix"
+  echo v2 > "${pkgdir}/usr/share/pocknix/repo-line"
   install -Dm755 "${srcdir}/pocknix-cmdline-sync" "${pkgdir}/usr/lib/pocknix/pocknix-cmdline-sync"
   install -Dm644 "${srcdir}/91-pocknix-cmdline.hook" \
     "${pkgdir}/usr/share/libalpm/hooks/91-pocknix-cmdline.hook"
