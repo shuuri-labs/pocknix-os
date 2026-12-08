@@ -1,0 +1,72 @@
+From: transentient <cliff.judge@gmail.com>
+Date: Fri, 16 Oct 2026 14:00:00 +0900
+Subject: [PATCH] clk: qcom: camcc-sm8250: keep the GDSC clock on without a framework vote
+
+cam_cc_gdsc_clk is registered as CLK_IS_CRITICAL.  The clock framework
+therefore prepares and enables it at registration, and with it its parents
+cam_cc_xo_clk_src and the RPMh XO "bi_tcxo" (the variant that also votes in
+the sleep set), and never releases them.  XO stays voted on through every
+suspend and the SoC can never reach XO shutdown (AOSS sleep).  Measured on
+the Retroid Pocket 5: at the suspend edge bi_tcxo's prepared children
+include cam_cc_xo_clk_src -> cam_cc_gdsc_clk, which has no consumer.
+
+Other camcc drivers (sm8450, sm8550, sc8180x, ...) keep their equivalent
+clocks on by listing the branch in the driver data's clk_cbcrs, which sets
+the enable bit once at probe, and do not register them with the framework.
+Do the same here: same hardware state, no XO vote.
+
+Signed-off-by: transentient <cliff.judge@gmail.com>
+---
+--- a/drivers/clk/qcom/camcc-sm8250.c
++++ b/drivers/clk/qcom/camcc-sm8250.c
+@@ -1448,24 +1448,6 @@
+ 	},
+ };
+ 
+-static struct clk_branch cam_cc_gdsc_clk = {
+-	.halt_reg = 0xc16c,
+-	.halt_check = BRANCH_HALT,
+-	.clkr = {
+-		.enable_reg = 0xc16c,
+-		.enable_mask = BIT(0),
+-		.hw.init = &(struct clk_init_data){
+-			.name = "cam_cc_gdsc_clk",
+-			.parent_hws = (const struct clk_hw*[]){
+-				&cam_cc_xo_clk_src.clkr.hw
+-			},
+-			.num_parents = 1,
+-			.flags = CLK_IS_CRITICAL | CLK_SET_RATE_PARENT,
+-			.ops = &clk_branch2_ops,
+-		},
+-	},
+-};
+-
+ static struct clk_branch cam_cc_icp_ahb_clk = {
+ 	.halt_reg = 0xc094,
+ 	.halt_check = BRANCH_HALT,
+@@ -2303,7 +2285,6 @@
+ 	[CAM_CC_FD_CORE_CLK] = &cam_cc_fd_core_clk.clkr,
+ 	[CAM_CC_FD_CORE_CLK_SRC] = &cam_cc_fd_core_clk_src.clkr,
+ 	[CAM_CC_FD_CORE_UAR_CLK] = &cam_cc_fd_core_uar_clk.clkr,
+-	[CAM_CC_GDSC_CLK] = &cam_cc_gdsc_clk.clkr,
+ 	[CAM_CC_ICP_AHB_CLK] = &cam_cc_icp_ahb_clk.clkr,
+ 	[CAM_CC_ICP_CLK] = &cam_cc_icp_clk.clkr,
+ 	[CAM_CC_ICP_CLK_SRC] = &cam_cc_icp_clk_src.clkr,
+@@ -2405,7 +2386,17 @@
+ 	.fast_io = true,
+ };
+ 
++static const u32 cam_cc_sm8250_critical_cbcrs[] = {
++	0xc16c, /* CAM_CC_GDSC_CLK */
++};
++
++static const struct qcom_cc_driver_data cam_cc_sm8250_driver_data = {
++	.clk_cbcrs = cam_cc_sm8250_critical_cbcrs,
++	.num_clk_cbcrs = ARRAY_SIZE(cam_cc_sm8250_critical_cbcrs),
++};
++
+ static const struct qcom_cc_desc cam_cc_sm8250_desc = {
++	.driver_data = &cam_cc_sm8250_driver_data,
+ 	.config = &cam_cc_sm8250_regmap_config,
+ 	.clks = cam_cc_sm8250_clocks,
+ 	.num_clks = ARRAY_SIZE(cam_cc_sm8250_clocks),
