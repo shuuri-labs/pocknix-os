@@ -56,10 +56,6 @@ pick the Visionox entry in **Device model**: **Retroid Pocket 5 Visionox** or **
 Flip2 Visionox**. With the wrong one the screen stays black (you can hear Steam start); open the
 menu again and change it.
 
-Still on the factory bootloader (booting through GRUB)? Then, with the SD card in a PC, create an
-empty file named `visionox` (or `visionox.txt`) in the top folder of the small `POCKNIX`
-partition, next to `KERNEL`, and boot again.
-
 ## Updating
 
 Updates, kernel included, arrive through the pocknix package repo, with no reflashing. Any of:
@@ -75,9 +71,9 @@ wrong, see [snapshots and rollback](snapshots.md).
 
 ### Moving to OpenABL
 
-pocknix is moving every device to OpenABL. A coming update will not install on a device that runs
-another bootloader (the factory one, or the ROCKNIX ABL older pocknix cards installed), and Pocknix
-Tools asks about it when it opens. To move:
+Updates only reach devices that run OpenABL. A device on another bootloader (the factory one, or
+the ROCKNIX ABL older pocknix cards installed) stays on the last update it got, and Pocknix Tools
+asks about it when it opens. Once it runs OpenABL it picks up the current updates. To move:
 
 1. Plug the device in.
 2. **Pocknix Tools → Advanced → Bootloader → Install** (or `sudo pocknix-update-abl` in a

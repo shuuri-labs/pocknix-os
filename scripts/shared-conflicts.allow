@@ -17,3 +17,9 @@ es-de :: conflicts=emulationstation-de :: provides the old name, one ES-DE insta
 inputplumber :: conflicts=inputplumber :: our build takes the name over ALARM's
 pocknix-bsp-common :: conflicts=linux-pocknix-sm8550<7.2.10-3 :: the /flash deploy scripts and hook these kernels shipped (#126)
 pocknix-bsp-common :: conflicts=linux-pocknix-sm8250<7.2.10-4 :: the /flash deploy scripts and hook these kernels shipped (#126)
+pocknix-bsp-common :: conflicts=pocknix-bsp-sm8550<0.2.0-25 :: renders a legacy boot style, so it upgrades with the bls-only deploy
+pocknix-bsp-common :: conflicts=pocknix-bsp-sm8250<0.1.0-31 :: renders a legacy boot style, so it upgrades with the bls-only deploy
+pocknix-openabl :: replaces=pocknix-bootloader-sm8250 :: the per-SoC kit this package took over (GRUB went with it)
+pocknix-openabl :: conflicts=pocknix-bootloader-sm8250 :: pairs the replaces=
+pocknix-openabl :: replaces=pocknix-bootloader-sm8550 :: the per-SoC kit this package took over
+pocknix-openabl :: conflicts=pocknix-bootloader-sm8550 :: pairs the replaces=

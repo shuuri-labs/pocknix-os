@@ -96,8 +96,6 @@ OUT=/var/log/pocknix-diag.txt
   for c in /sys/class/drm/card*-*; do
     [ -e "$c/status" ] && echo "$(basename "$c"): $(cat "$c/status") $(cat "$c/enabled" 2>/dev/null)"
   done
-  echo "grubenv: $(grep -a '^saved_entry=' /flash/boot/grub/grubenv 2>/dev/null || echo '(no saved_entry)')"
-  ls /flash/visionox /flash/visionox.txt 2>/dev/null | sed 's/^/visionox marker: /'
   /usr/bin/pocknix-update-abl --status 2>/dev/null | sed 's/^/abl: /'
   grep -h '^options' /flash/loader/entries/pocknix.conf 2>/dev/null | sed 's/^/openabl entry: /'
   printf '\n## suspend support\n'

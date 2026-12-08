@@ -2,16 +2,18 @@
 # The factory ABL boots only Android, so an ABL must be flashed to abl_a/abl_b ONCE before any SD
 # boots. Nothing here flashes at build or install time; both flashing paths (the kit by hand from
 # rooted Android, pocknix-update-abl afterwards) are deliberate user actions.
-# Its own tree and hook, so it can sit beside a pocknix-bootloader-<soc> kit.
 pkgname=pocknix-openabl
 pkgver=1.2
-pkgrel=1
+pkgrel=2
 pkgdesc="OpenABL install kit for every supported SoC (the running SoC's is copied to /flash/openabl)"
 arch=('aarch64')
 # !strip: a stripped bootloader is an unbootable one.
 options=('!strip')
 # Older bsp-common cannot read this tree.
 depends=('pocknix-bsp-common>=0.1.0-41')
+# The per-SoC kits it took over; their GRUB and boot-image payloads went with them.
+replaces=('pocknix-bootloader-sm8250' 'pocknix-bootloader-sm8550')
+conflicts=('pocknix-bootloader-sm8250' 'pocknix-bootloader-sm8550')
 url="https://github.com/shuuri-labs/pocknix-os"
 license=('GPL-3.0-or-later' 'BSD-3-Clause')   # OpenABL; the Qualcomm ABL it patches
 _socs=(SM8250 SM8550 SM8750)
