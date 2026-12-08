@@ -46,3 +46,13 @@
 		bias-disable;
 	};
 };
+
+&vreg_mcu_3v3 {
+	/delete-property/ regulator-always-on;
+};
+
+&uart16 {
+	gamepad {
+		vdd-supply = <&vreg_mcu_3v3>;
+	};
+};
