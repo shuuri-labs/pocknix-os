@@ -1,13 +1,13 @@
 # pocknix-steam-channel: the Steam client update channel, sourced by both launchers and the
-# installer. steamdeck_publicbeta is only the seed; the user picks the channel in Steam's settings.
-POCKNIX_STEAM_CHANNEL=steamdeck_publicbeta
+# installer. The value is only the seed; the user picks the channel in Steam's settings.
+POCKNIX_STEAM_CHANNEL=steamdeck_stable
 
-# Other values reset: Preview/Main publish no linuxarm64 client (Steam loops on "Installing update")
-# and plain publicbeta lacks the gamepadui fonts. Empty = no beta = stable.
+# Both Deck channels by NAME, never the seed variable: a reseed would evict a chosen channel. Others
+# reset: Preview/Main publish no linuxarm64 client, plain publicbeta lacks the gamepadui fonts.
 pocknix_steam_channel_guard() {
   local f="$1/package/beta"
   case "$(cat "${f}" 2>/dev/null)" in
-    ''|steamdeck_stable|"${POCKNIX_STEAM_CHANNEL}") ;;
+    ''|steamdeck_stable|steamdeck_publicbeta) ;;
     *) mkdir -p "$1/package"; echo "${POCKNIX_STEAM_CHANNEL}" > "${f}" ;;
   esac
 }

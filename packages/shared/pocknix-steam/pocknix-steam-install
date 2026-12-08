@@ -1,6 +1,6 @@
 #!/bin/bash
 # pocknix-steam-install — download Valve's NATIVE ARM64 Steam runtime + client, and bootstrap the
-# client into a complete install tree. Seeds a steamdeck_* channel, not plain publicbeta: only the
+# client into a complete install tree. Seeds a steamdeck_* channel, not a non-Deck one: only the
 # Deck channels carry the gamepadui font + vgui payload (otherwise CreateGlFont fails).
 set -e
 set -o pipefail
@@ -9,7 +9,7 @@ STEAM="${STEAM:-${HOME}/.local/share/Steam}"
 STEAM_DOT="${STEAM_DOT:-${HOME}/.steam}"
 RUNTIME_DIR="${STEAM}/steam-runtime-steamrt-arm64"
 CLIENT_DIR="${STEAM}/steamrtarm64"
-RUNTIME_TAR_URL="https://repo.steampowered.com/steamrt3c/images/latest-public-beta/steam-runtime-steamrt-arm64.tar.xz"
+RUNTIME_TAR_URL="https://repo.steampowered.com/steamrt3c/images/latest-public-stable/steam-runtime-steamrt-arm64.tar.xz"
 STEAM_CDN="https://client-update.steamstatic.com"
 . /usr/lib/pocknix/pocknix-steam-channel
 STEAM_ARM_MANIFEST_NAME="steam_client_${POCKNIX_STEAM_CHANNEL}_linuxarm64"

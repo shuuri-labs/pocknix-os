@@ -45,9 +45,8 @@ if loader_needs_seed && [[ -x "${loader_src}" ]]; then
 fi
 
 if [[ ! -f "${homebrew}/settings/loader.json" ]]; then
-    # Default new installs to Decky's prerelease channel, paired with the Steam beta client
-    # default: Decky's fixes for a new client build land in prereleases first.
-    printf '{\n  "branch": 1\n}\n' >"${homebrew}/settings/loader.json"
+    # 0 = Stable. Unset, Decky infers the channel from the loader version: a -pre bundle picks prerelease.
+    printf '{\n  "branch": 0\n}\n' >"${homebrew}/settings/loader.json"
 fi
 
 if [[ -d "$src" ]]; then
