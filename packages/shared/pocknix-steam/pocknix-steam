@@ -108,6 +108,8 @@ fi
 # Do NOT pin the client itself: scx_lavd places the bursty threads itself and needs the littles free
 # for batch work. Game launches get the big cores through steam-launch-wrapper instead.
 . /usr/lib/pocknix/pocknix-steam-env
+# Not exported: only the client's env below gets it, never gamescope, the splash or mangoapp.
+. /usr/lib/pocknix/pocknix-steam-client-env
 
 # Storage > Format exists only with drive adopt on, set here for game mode as a Steam Deck does.
 # pocknix-steam-storage keeps that page live across Steam restarts and exits with this launcher.
@@ -126,5 +128,5 @@ env -u WAYLAND_DISPLAY \
   gamescope "${GS_OUTPUT[@]}" -W "${GS_W}" -H "${GS_H}" -r "${REFRESH}" --rt --xwayland-count 2 --mangoapp --backend drm \
     --force-orientation "${ORIENT}" "${GS_ROTATE[@]}" -e -- \
     /usr/lib/pocknix/pocknix-steam-splash "${GS_W}x${GS_H}" -- \
-    env LD_LIBRARY_PATH="${LDLP}" "${CLIENT}" -gamepadui -steamos3 -steampal -steamdeck "${VERIFY[@]}" -noshaders \
+    env LD_LIBRARY_PATH="${LDLP}" "${CLIENT_ENV[@]}" "${CLIENT}" -gamepadui -steamos3 -steampal -steamdeck "${VERIFY[@]}" -noshaders \
   >"${GS_LOG}" 2>&1
