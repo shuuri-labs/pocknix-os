@@ -1,7 +1,7 @@
 # Pocknix Tools
 
 **Pocknix Tools** is the settings app for the things Steam doesn't manage: system updates and
-rollback, the fan while charging, remote access, where your games live, which desktop desktop mode
+rollback, the fan while charging, speaker tuning, remote access, where your games live, which desktop desktop mode
 starts, controller calibration, and the internal storage install.
 
 It works the same in game mode and desktop mode, by touch or with the controller. In game mode,
@@ -10,7 +10,7 @@ mode, it is in the app menu and on the Plasma Mobile dock.
 
 | Page | What it does |
 |---|---|
-| System | Check for and install updates, roll back an update, fan while charging |
+| System | Check for and install updates, roll back an update, fan while charging, speaker tuning |
 | Network | SSH, file sharing, Tailscale, WireGuard |
 | Emulation | Choose your ROMs folder |
 | Desktop | Choose the desktop that desktop mode starts |
@@ -34,6 +34,10 @@ base, the normal case) or **Rolling** (see [Advanced](#advanced)).
 - **Fan while charging**: the slowest the fan runs while the device is plugged in, also while it
   sleeps and once the battery is full. **Low** is the default; **Off** leaves the fan to the
   temperature alone, so a device charging overnight stays silent.
+- **Speaker tuning**: widens the stereo image of the built-in speakers and, on boards that have
+  one, applies a tuned EQ. Headphones, Bluetooth and external displays are not affected. Turn it
+  off if you run your own speaker EQ, e.g. JamesDSP. The row only shows on boards with built-in
+  speakers Pocknix knows about.
 
 How snapshots work, and what to do when the device won't boot at all:
 [snapshots and rollback](snapshots.md).
@@ -109,6 +113,7 @@ sudo pocknix-update --check                # what an update would install (Syste
 pocknix-update                             # install it (asks first)
 pocknix-rollback --list                    # snapshots you can roll back to
 pocknix-fan-mode charging                  # fan while charging, 0-255 (sudo pocknix-fan-mode charging 0)
+pocknix-speaker-dsp status                 # speaker tuning (sudo pocknix-speaker-dsp on|off)
 pocknix-ssh status                         # SSH on or off (sudo pocknix-ssh on|off)
 pocknix-share status                       # file sharing (sudo pocknix-share off)
 pocknix-roms-init --where                  # the ROMs folder (pocknix-roms-init --roms <dir>)

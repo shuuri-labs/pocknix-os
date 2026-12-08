@@ -1,11 +1,17 @@
 #!/bin/sh
-# pocknix-speaker-dsp on|off - switch the speaker DSP for every logged-in user (as root).
+# pocknix-speaker-dsp on|off - switch the speaker DSP for every logged-in user (as root); status
+# prints state= and available= without root.
 # The switch file outlives reboots; the unit's ExecCondition reads it at every start.
 STATE=/var/lib/pocknix/speaker-dsp
+RENDER=/usr/lib/pocknix/pocknix-speaker-dsp-render
 case "$1" in
+  status)
+    [ "$(cat "${STATE}" 2>/dev/null)" = off ] && echo "state=off" || echo "state=on"
+    "${RENDER}" --available 2>/dev/null && echo "available=yes" || echo "available=no"
+    exit 0 ;;
   on) verb=restart ;;
   off) verb=stop ;;
-  *) echo "usage: pocknix-speaker-dsp on|off" >&2; exit 2 ;;
+  *) echo "usage: pocknix-speaker-dsp on|off|status" >&2; exit 2 ;;
 esac
 mkdir -p "${STATE%/*}" && printf '%s\n' "$1" > "${STATE}.tmp" && mv "${STATE}.tmp" "${STATE}" || {
   echo "pocknix-speaker-dsp: cannot write ${STATE} (run as root)" >&2; exit 1; }

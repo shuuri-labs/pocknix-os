@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # Build-time gate for the speaker DSP profiles: a board naming a missing profile, a profile the
-# renderer rejects or no board uses, or a README key list out of step with the parser must fail
-# here; on a device each of those is a DSP that silently never starts.
+# renderer rejects or no board uses, a family profile on the shared default's path, or a README key
+# list out of step with the parser must fail here; on a device each of those is a DSP that silently
+# never starts (or two packages owning one file).
 import glob
 import importlib.machinery
 import importlib.util
@@ -17,6 +18,8 @@ _spec = importlib.util.spec_from_loader(_loader.name, _loader)
 r = importlib.util.module_from_spec(_spec)
 _loader.exec_module(r)
 
+DEFAULT = os.path.join(os.path.dirname(RENDER), "speaker-dsp-default.conf")
+
 errors = []
 
 
@@ -31,19 +34,29 @@ for bsp in sorted(glob.glob(os.path.join(ROOT, "devices/*/packages/pocknix-bsp-*
         with open(conf, encoding="utf-8") as f:
             for line in f:
                 m = re.match(r"\s*POCKNIX_SPEAKER_PROFILE=([^\s#]*)", line)
-                if not m:
+                if not m or not m.group(1):
                     continue
                 used.add(m.group(1))
                 if not os.path.isfile(os.path.join(pdir, m.group(1) + ".conf")):
                     errors.append(f"{rel(conf)}: profile {m.group(1)!r} has no {rel(pdir)}/{m.group(1)}.conf")
     for prof in sorted(glob.glob(os.path.join(pdir, "*.conf"))):
         name = os.path.basename(prof)[:-len(".conf")]
-        if name not in used:
+        if name == r.DEFAULT_PROFILE:
+            errors.append(f"{rel(prof)}: pocknix-bsp-common already installs {name}.conf there")
+        elif name not in used:
             errors.append(f"{rel(prof)}: no board in {rel(bsp)}/boards names it")
         try:
             r.render(prof, "check_sink")
         except (OSError, ValueError) as e:
             errors.append(f"{rel(prof)}: {e}")
+
+try:
+    r.render(DEFAULT, "check_sink")
+except (OSError, ValueError) as e:
+    errors.append(f"{rel(DEFAULT)}: {e}")
+with open(os.path.join(os.path.dirname(RENDER), "PKGBUILD"), encoding="utf-8") as f:
+    if f"speaker-dsp/{r.DEFAULT_PROFILE}.conf" not in f.read():
+        errors.append(f"pocknix-bsp-common PKGBUILD does not install {r.DEFAULT_PROFILE}.conf, the renderer's default")
 
 # The README's KEY=<...> block restates the parser's keys and defaults by hand.
 with open(os.path.join(ROOT, "devices/README.md"), encoding="utf-8") as f:

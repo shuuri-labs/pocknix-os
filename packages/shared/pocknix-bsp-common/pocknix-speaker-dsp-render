@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """pocknix-speaker-dsp-render - write the speaker DSP's PipeWire config for this board.
 
---available exits 0 when device.conf names both a speaker profile and the speaker sink; --check
-also wants the switch on (the unit's ExecCondition). Otherwise the config is written: high-pass + EQ ->
-stereo widening -> post gain + limiter, as a smart filter on the speaker sink only, so
-headphones, DisplayPort and Bluetooth bypass it.
+--available exits 0 when device.conf names the speaker sink; --check also wants the switch on
+(the unit's ExecCondition). Otherwise the config is written: high-pass + EQ -> stereo widening ->
+post gain + limiter, as a smart filter on the speaker sink only, so headphones, DisplayPort and
+Bluetooth bypass it. A board that names no profile gets the shared default one.
 """
 import os
 import re
@@ -13,6 +13,7 @@ import sys
 
 USAGE = "usage: pocknix-speaker-dsp-render --available | --check | <output.conf>"
 PROFILES = "/usr/share/pocknix/speaker-dsp"
+DEFAULT_PROFILE = "default"
 SWITCH = "/var/lib/pocknix/speaker-dsp"
 
 READ_KEYS = r'''
@@ -33,7 +34,7 @@ BQ = {"PK": "bq_peaking", "LSC": "bq_lowshelf", "HSC": "bq_highshelf"}
 def board_keys():
     out = subprocess.run(["sh", "-c", READ_KEYS], capture_output=True, text=True, check=True)
     profile, sink = out.stdout.split("\n")[:2]
-    return profile.strip(), sink.strip()
+    return profile.strip() or DEFAULT_PROFILE, sink.strip()
 
 
 def enabled():
@@ -159,7 +160,7 @@ def main():
     try:
         profile, sink = board_keys()
         if sys.argv[1] in ("--available", "--check"):
-            if not (profile and sink) or (sys.argv[1] == "--check" and not enabled()):
+            if not sink or (sys.argv[1] == "--check" and not enabled()):
                 sys.exit(1)
             # Validating here turns a broken profile into a skip with one log line, not a unit
             # that fails and restarts.

@@ -1,0 +1,8 @@
+// Promptless pkexec of pocknix-speaker-dsp for wheel: it only switches the speaker DSP on or off.
+polkit.addRule(function(action, subject) {
+    if (!subject.isInGroup("wheel")) { return; }
+    if (action.id == "org.freedesktop.policykit.exec" &&
+        action.lookup("program") == "/usr/bin/pocknix-speaker-dsp") {
+        return polkit.Result.YES;
+    }
+});

@@ -3,7 +3,7 @@
 # live in devices/<name>/packages/pocknix-bsp-<name>, which depends on this package.
 pkgname=pocknix-bsp-common
 pkgver=0.1.0
-pkgrel=45
+pkgrel=46
 pkgdesc="pocknix shared board support: sleep.d dispatcher, suspend hooks, power-key policy, session udev rules, wheel sudo, fan/scheduler daemons, ABL updater, second-screen touch policy, power profiles daemon, realtime priority ladder, deck session limits, kernel /flash deploy, coredump and journal storage caps, latency sysctls, zram swap, iwd Wi-Fi backend, speaker DSP"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -43,13 +43,14 @@ source=('pocknix-sleep' 'sdam-debug-pre' 'sdam-debug-post'
         'pocknix-boot-deploy' '90-linux-pocknix.hook'
         'pocknix-bls-deploy' 'pocknix-abl-gate' '00-pocknix-abl-gate.hook'
         'pocknix-repo-line' 'pocknix-repo-line.service' '96-pocknix-repo-line.hook'
-        'pocknix-speaker-dsp' 'pocknix-speaker-dsp-render' 'pocknix-speaker-dsp.service')
+        'pocknix-speaker-dsp' 'pocknix-speaker-dsp-render' 'pocknix-speaker-dsp.service'
+        '52-pocknix-speaker-dsp.rules' 'speaker-dsp-default.conf')
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm755 "${srcdir}/pocknix-sleep" \
@@ -173,8 +174,11 @@ package() {
   install -Dm644 "${srcdir}/91-pocknix-cmdline.hook" \
     "${pkgdir}/usr/share/libalpm/hooks/91-pocknix-cmdline.hook"
 
-  # Speaker DSP: started with the user's PipeWire; boards opt in through device.conf.
+  # Speaker DSP: started with the user's PipeWire on every board whose family names a speaker sink.
   install -Dm755 "${srcdir}/pocknix-speaker-dsp" "${pkgdir}/usr/bin/pocknix-speaker-dsp"
+  install -Dm644 "${srcdir}/52-pocknix-speaker-dsp.rules" \
+    "${pkgdir}/usr/share/polkit-1/rules.d/52-pocknix-speaker-dsp.rules"
+  install -Dm644 "${srcdir}/speaker-dsp-default.conf" "${pkgdir}/usr/share/pocknix/speaker-dsp/default.conf"
   install -Dm755 "${srcdir}/pocknix-speaker-dsp-render" "${pkgdir}/usr/lib/pocknix/pocknix-speaker-dsp-render"
   install -Dm644 "${srcdir}/pocknix-speaker-dsp.service" \
     "${pkgdir}/usr/lib/systemd/user/pocknix-speaker-dsp.service"
