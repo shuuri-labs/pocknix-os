@@ -172,7 +172,7 @@ leaves it unset); otherwise it says what a board without the key gets. Keys:
 | `POCKNIX_TOUCH_NAME` / `POCKNIX_TOUCH2_NAME` | pocknix-desktop, pocknix-desktop-touchpin, pocknix-second-screen, pocknix-steam (second) | no touch mapping, no second-screen handling | evdev names of the main/second touchscreen: kwin maps each to its output (kcminputrc before launch, re-pinned over D-Bus at login); the second is libinput-ignored outside the desktop session (udev rule in the board BSP + pocknix-second-screen) |
 | `POCKNIX_BIG_CORES` | via cores.sh: pocknix-steam-env (-> pocknix-game-launch), pocknix-rt-ladder, emulator launchers, Pocknix Control | required | cores games and emulators are pinned to; the cores left out are the small cores irq work goes to (on a SoC with no little cluster, leave two mids out). The one among them with the highest cpu_capacity, if any, is the prime core Fastest Core First puts first |
 | `POCKNIX_SPEAKER_SINK` | pocknix-speaker-dsp-render | no speaker DSP | `node.name` of the UCM speaker sink the speaker DSP sits in front of; the same on every board of a family, so it lives in family.conf |
-| `POCKNIX_SPEAKER_PROFILE` | pocknix-speaker-dsp-render | no speaker DSP | the board's speaker profile: `usr/share/pocknix/speaker-dsp/<name>.conf` in the family BSP (see "Speaker DSP profiles") |
+| `POCKNIX_SPEAKER_PROFILE` | pocknix-speaker-dsp-render | the shared default profile (widening + limiter) | the board's speaker profile: `usr/share/pocknix/speaker-dsp/<name>.conf` in the family BSP (see "Speaker DSP profiles") |
 | `POCKNIX_BOOT_STYLE` | pocknix-install-internal, pocknix-boot-deploy (the kernel hook, pocknix-rollback) | required | `bls` (rendered from the profile's `BOOTLOADER`): install-internal refuses any other value, as a BSP from before OpenABL-only; boot-deploy warns and still writes the OpenABL files |
 | `POCKNIX_INTERNAL_DISK` | pocknix-install/uninstall-internal, installer-gui, pocknix-tools, pocknix-rollback, pocknix-internal-boot-rename | required | internal disk |
 | `POCKNIX_BOOT_GPT_NAME` / `POCKNIX_BOOT_FAT_LABEL`, `POCKNIX_ROOT_LABEL` | pocknix-install/uninstall-internal, pocknix-tools (root label), pocknix-rollback, pocknix-internal-boot-rename (root label) | required | internal-install boot contract (the two labels are rendered from `SD_FAT_LABEL` / `ROOT_LABEL`, config/pocknix.conf defaults a profile may override) |
@@ -204,7 +204,10 @@ the exceptions with a reason.
 with PipeWire, renders high-pass + EQ -> stereo widening -> post gain + lookahead limiter as a
 WirePlumber smart filter on `POCKNIX_SPEAKER_SINK`, so headphones, DisplayPort and Bluetooth
 bypass it. It is its own PipeWire client: `pocknix-speaker-dsp on|off` (as root) starts or
-stops it without restarting PipeWire. A board without `POCKNIX_SPEAKER_PROFILE` gets no DSP.
+stops it without restarting PipeWire, and Pocknix Tools' Speaker tuning switch (System tab) runs it. A board
+without `POCKNIX_SPEAKER_PROFILE` gets the default profile `pocknix-bsp-common` installs
+(`default.conf`: widening and the limiter, no EQ); a family without `POCKNIX_SPEAKER_SINK` gets no
+DSP.
 
 A profile is `KEY=value` lines plus `PK`, `LSC` or `HSC` filter lines as REW and AutoEQ write them
 (drop an export's `Preamp:` line and unused `None` slots):
@@ -220,10 +223,12 @@ Filter 1: ON PK Fc <Hz> Hz Gain <dB> dB Q <q>
 
 `scripts/fit-graphiceq.py "<Hz dB; Hz dB; ...>"` turns a JamesDSP GraphicEQ string into filter
 lines. Rules: the codec's digital gain stays at 0 dB (gain after the limiter clips in the
-codec); a board with no measured or published curve gets no EQ and no post gain; an imported
-curve gets an entry in its BSP's README.provenance and a docs/licensing.md row. `make check`
+codec); a board with no measured or published curve stays on the default profile (no EQ, no
+post gain); an imported curve gets an entry in its BSP's README.provenance and a
+docs/licensing.md row. `make check`
 (`scripts/check-speaker-dsp.py`) fails a board naming a missing profile, a profile the renderer
-rejects or no board uses, and a key list above out of step with the renderer.
+rejects or no board uses, a family profile named `default`, and a key list above out of step with
+the renderer.
 
 ## Bring-up checklist for a new board
 
@@ -239,8 +244,8 @@ rejects or no board uses, and a key list above out of step with the renderer.
    Dual-screen board: the `POCKNIX_PANEL2_*`/`POCKNIX_TOUCH*` keys plus a udev rule
    ignoring the second touchscreen unless `/run/pocknix/second-screen` exists (see
    the sm8550 BSP's Thor rule); gamescope blanks the second panel by itself.
-   Speakers: `POCKNIX_SPEAKER_SINK` in family.conf plus `POCKNIX_SPEAKER_PROFILE` and a
-   profile only with a measured or published curve; otherwise leave both unset.
+   Speakers: `POCKNIX_SPEAKER_SINK` in family.conf (the board then gets widening and the
+   limiter); `POCKNIX_SPEAKER_PROFILE` and a profile only with a measured or published curve.
 5. `make check` (board keys, models table); bump pkgrels; `make build DEVICE=<soc>`.
    No shared file should need editing; if one does, the boundary has a hole: fix the
    boundary, not the device.

@@ -16,6 +16,8 @@ TabPage {
     property bool showAll: false
     // pocknix-fan-mode charging: PWM 0-255, -1 = not read yet
     property int chargingFan: -1
+    // pocknix-speaker-dsp status: state=on|off, available=yes|no
+    property var speakers: ({})
     readonly property var fanSteps: [[0, qsTr("Off")], [51, qsTr("Low")], [102, qsTr("Medium")], [153, qsTr("High")]]
     readonly property bool busy: app.logJobRunning || checkJob.running
 
@@ -67,6 +69,7 @@ TabPage {
         internalJob.start(["/usr/bin/pocknix-rollback", "--internal", "--list", "--json"], { root: true })
         updateState.start([app.jobRunner, "status", "update"])
         fanGetJob.start(["/usr/bin/pocknix-fan-mode", "charging"])
+        speakerGetJob.start(["/usr/bin/pocknix-speaker-dsp", "status"])
     }
 
     // The snapshot hook marks an update that changed the kernel, Check run first or not.
@@ -107,6 +110,18 @@ TabPage {
             if (code !== 0)
                 page.app.notice(qsTr("Could not change the fan setting"), error)
             fanGetJob.start(["/usr/bin/pocknix-fan-mode", "charging"])
+        }
+    }
+    Job {
+        id: speakerGetJob
+        onFinished: page.speakers = Util.kv(output)
+    }
+    Job {
+        id: speakerSetJob
+        onFinished: code => {
+            if (code !== 0)
+                page.app.notice(qsTr("Could not change the speaker setting"), error)
+            speakerGetJob.start(["/usr/bin/pocknix-speaker-dsp", "status"])
         }
     }
     Job {
@@ -252,5 +267,22 @@ TabPage {
                 onClicked: fanSetJob.start(["/usr/bin/pocknix-fan-mode", "charging", String(modelData[0])], { root: true })
             }
         }
+    }
+
+    QQC2.Label {
+        visible: speakerRow.visible
+        Layout.topMargin: Theme.spacing
+        text: qsTr("Sound")
+        font.bold: true
+        font.pointSize: Theme.titleFontSize
+    }
+    SwitchRow {
+        id: speakerRow
+        visible: page.speakers.available === "yes"
+        title: qsTr("Speaker tuning")
+        description: qsTr("Widens the stereo image of the built-in speakers and, on boards that have one, applies a tuned EQ. Headphones, Bluetooth and external displays are not affected by this setting. Turn it off if you run your own speaker EQ, e.g. JamesDSP.")
+        checked: page.speakers.state === "on"
+        toggleEnabled: !speakerSetJob.running && !speakerGetJob.running
+        onToggled: speakerSetJob.start(["/usr/bin/pocknix-speaker-dsp", checked ? "off" : "on"], { root: true })
     }
 }
