@@ -150,7 +150,9 @@ bsp-common's dormant `00-pocknix-abl-gate.hook` refuses any package
 carrying `usr/share/pocknix/requires-openabl` unless the device runs OpenABL and has its boot
 entry. Its `pocknix-repo-line` (boot service + hook) moves the https `[pocknix]` and
 `[pocknix-shared]` servers to `<base>/<line>/<repo>` once `usr/share/pocknix/repo-line` names a
-line and the device runs OpenABL, so releases that need OpenABL sit where only such devices look.
+line and the device runs OpenABL, so releases that need OpenABL sit where only such devices look. The
+line builds publish to and images point at is `POCKNIX_REPO_URL` in config/pocknix.conf;
+`[pocknix-base]` sits outside the lines.
 
 * `qcom-abl` (sm8550): the ROCKNIX ABL boots an Android boot image (`/KERNEL`,
   mkbootimg, cmdline baked in, all dtbs appended - ABL picks by board id); bsp-common's kernel
