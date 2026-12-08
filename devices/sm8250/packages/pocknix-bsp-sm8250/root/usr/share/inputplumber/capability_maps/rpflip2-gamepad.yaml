@@ -12,7 +12,8 @@
 #                      Steam+B force quit) do not exist on this MCU anyway:
 #                      the firmware only ever emits a fixed short BTN_MODE
 #                      pulse, never the real hold; the gamepad driver's
-#                      home_pulse_stretch_ms widens it, and that IS the chord
+#                      home_pulse_stretch_ms widens it (boards/rpflip2.conf
+#                      POCKNIX_HOME_PULSE_STRETCH_MS), and that IS the chord
 #                      window.
 #   * A alone       -> South, via a single-source chord entry: once BTN_SOUTH
 #                      participates in any chord, its plain mapping is
