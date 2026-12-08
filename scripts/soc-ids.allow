@@ -8,3 +8,4 @@ config/pocknix.conf :: DEVICE:=sm8550 :: by design: the default image target
 scripts/check-comments.py :: SM8550 quirk :: by design: self-test fixture
 packages/shared/pocknix-openabl/* :: SM8250|SM8550|SM8750 :: by design: one OpenABL elf per supported chip, named by the release
 packages/shared/pocknix-bsp-common/PKGBUILD :: linux-pocknix-sm[0-9]{4}<7 :: #126: the kernels that shipped the /flash deploy before it moved here
+packages/shared/pocknix-bsp-common/PKGBUILD :: pocknix-bsp-sm[0-9]{4}<0 :: the BSPs that still render a legacy boot style

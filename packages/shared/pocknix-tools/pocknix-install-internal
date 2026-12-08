@@ -22,13 +22,9 @@ set -euo pipefail
 [ -r /usr/lib/pocknix/device.conf ] && . /usr/lib/pocknix/device.conf
 [ -r /etc/pocknix/device.conf ] && . /etc/pocknix/device.conf
 
-# Every style carries OpenABL's entry; bls nothing else. qcom-abl (sm8550): /flash KERNEL boot
-# image. arm-efi (sm8250): the factory ABL chainloads GRUB, raw /KERNEL, cmdline in grub.cfg.
-BOOT_STYLE="${POCKNIX_BOOT_STYLE:-qcom-abl}"
-case "$BOOT_STYLE" in
-  qcom-abl|arm-efi|bls) ;;
-  *) echo "pocknix-install-internal: unknown boot style '${BOOT_STYLE}'" >&2; exit 1 ;;
-esac
+# OpenABL's BLS entry is the only boot path; any other style is a BSP that predates it.
+[ "${POCKNIX_BOOT_STYLE:-bls}" = bls ] \
+  || { echo "pocknix-install-internal: unsupported boot style '${POCKNIX_BOOT_STYLE}'" >&2; exit 1; }
 
 DEVICE="${POCKNIX_INTERNAL_DISK:-/dev/sda}"   # internal userdata LUN on SM8550 (sda17 = Android userdata)
 BOOT_MIB=512                      # not the SD's 256: at the UFS's 4K logical sectors a 256 MiB
@@ -272,8 +268,7 @@ else
   mount "$ROOT_PART" "$RMNT"
 fi
 
-# The legacy ABLs verify KERNEL against KERNEL.md5, so the whole boot FAT is copied — a missing
-# KERNEL.md5 reads as "installation corrupt". Older SD images label their boot FAT ROCKNIX.
+# Older SD images label their boot FAT ROCKNIX.
 SD_BOOT=""
 for _lbl in "$BOOT_FAT_LABEL" ROCKNIX; do
   SD_BOOT="$(blkid -t LABEL="$_lbl" -o device 2>/dev/null | grep -v "^${DEVICE}" | head -1 || true)"
@@ -289,23 +284,13 @@ else
   mount -o ro "$SD_BOOT" "$SDMNT"; SD_SRC="$SDMNT"; did_sd_mount=1
   say "Copying boot files from $SD_BOOT ..."
 fi
-[ "$BOOT_STYLE" = bls ] || [ -f "$SD_SRC/KERNEL" ] || die "no KERNEL on the SD boot partition ($SD_BOOT at $SD_SRC)"
 cp -a "$SD_SRC/." "$BMNT/"
-[ "$BOOT_STYLE" = bls ] || cp "$BMNT/KERNEL" "$BMNT/KERNEL.bak"   # the legacy ABLs' previous-kernel copy
 [ "$did_sd_mount" = 1 ] && umount "$SDMNT" || true
 
 # SD and internal roots share the GPT name, so a PARTLABEL root= would resolve to whichever
 # the kernel enumerates first; PARTUUID is unique and keeps the internal install on its own root.
 ROOT_PARTUUID="$(blkid -s PARTUUID -o value "$ROOT_PART")"
 [ -n "$ROOT_PARTUUID" ] || die "could not read PARTUUID of $ROOT_PART"
-if [ "$BOOT_STYLE" = "arm-efi" ]; then
-  [ -f "$BMNT/EFI/BOOT/bootaa64.efi" ] || die "SD boot FAT has no EFI/BOOT/bootaa64.efi — not an arm-efi layout?"
-  [ -f "$BMNT/boot/grub/grub.cfg" ]    || die "SD boot FAT has no boot/grub/grub.cfg"
-  sed -i -E "s|root=PART(LABEL\|UUID)=[^ ]*|root=PARTUUID=${ROOT_PARTUUID}|g" "$BMNT/boot/grub/grub.cfg"
-  grep -q "root=PARTUUID=${ROOT_PARTUUID}" "$BMNT/boot/grub/grub.cfg" \
-    || die "failed to pin the internal grub.cfg root= (unexpected cmdline format?)"
-  say "Pinned internal grub.cfg to root=PARTUUID=${ROOT_PARTUUID}"
-fi
 # The copied OpenABL entries name the SD's root.
 FLASH="$BMNT" ROOT_PARTUUID="$ROOT_PARTUUID" /usr/lib/pocknix/pocknix-bls-deploy \
   || die "could not write the internal OpenABL boot entry"
@@ -353,8 +338,7 @@ sync
 cleanup_mnt; trap - ERR
 say "Done. New layout on $DEVICE:"
 parted -s "$DEVICE" print | awk 'NR>6'
-if [ "$BOOT_STYLE" = bls ]; then
-  cat <<EOF
+cat <<EOF
 
   Internal install complete. Now:
     1) Power off.
@@ -363,24 +347,3 @@ if [ "$BOOT_STYLE" = bls ]; then
        tries internal first).
   (The internal boot entry + fstab are PARTUUID-pinned, so an inserted SD can't steal the root.)
 EOF
-elif [ "$BOOT_STYLE" = arm-efi ]; then
-  cat <<EOF
-
-  Internal install complete. Now:
-    1) Power off.
-    2) Remove the SD card.
-    3) Power on — OpenABL boots the internal $BOOT_GPT_NAME FAT (Boot source: Auto
-       tries internal first); a factory ABL chainloads GRUB from it instead.
-  (The internal boot files + fstab are PARTUUID-pinned, so an inserted SD can't steal
-   the root — but a factory ABL boots the SD first; remove it to boot internal.)
-EOF
-else
-  cat <<EOF
-
-  Internal install complete. Now:
-    1) Power off.
-    2) Remove the SD card.
-    3) Power on — the ABL boots the internal $BOOT_GPT_NAME partition (internal boots before SD).
-  (Leaving the SD in causes two ${ROOT_GPT_NAME} partitions; remove it to avoid an ambiguous root.)
-EOF
-fi

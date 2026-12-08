@@ -147,8 +147,8 @@ if ! cmp -s "${KERNEL_REF}" "${TOP}/${new}/boot/Image"; then
   clear_staged
   FLASH="${FLASH}" SRCROOT="${TOP}/${new}" OUT_SUFFIX=".new" ROOT_PARTUUID="${ROOT_PARTUUID:-}" "${regen}" \
     || { clear_staged; die "boot-file staging failed — NOTHING was committed, system unchanged"; }
-  [ -f "${FLASH}/Image.new" ] || [ -f "${FLASH}/KERNEL.new" ] \
-    || { clear_staged; die "staging produced no ${FLASH}/Image.new or KERNEL.new — aborting before commit"; }
+  [ -f "${FLASH}/Image.new" ] \
+    || { clear_staged; die "staging produced no ${FLASH}/Image.new — aborting before commit"; }
   staged=1
 fi
 

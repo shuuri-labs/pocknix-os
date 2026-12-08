@@ -3,17 +3,18 @@
 # live in devices/<name>/packages/pocknix-bsp-<name>, which depends on this package.
 pkgname=pocknix-bsp-common
 pkgver=0.1.0
-pkgrel=42
+pkgrel=45
 pkgdesc="pocknix shared board support: sleep.d dispatcher, suspend hooks, power-key policy, session udev rules, wheel sudo, fan/scheduler daemons, ABL updater, second-screen touch policy, power profiles daemon, realtime priority ladder, deck session limits, kernel /flash deploy, coredump and journal storage caps, latency sysctls, zram swap, iwd Wi-Fi backend, speaker DSP"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
 license=('GPL-2.0-or-later')
 # pocknix-core rides along: a new package name reaches installed devices only via a dep edge.
 # swh-plugins: the LADSPA lookahead limiter at the end of the speaker DSP chain.
-depends=('sudo' 'pocknix-core' 'python' 'python-gobject' 'cpio' 'swh-plugins' 'zram-generator' 'polkit')
-# Older kernels own the /flash deploy files: the versioned conflict makes pacman upgrade the
-# kernel in the same transaction instead of failing on file conflicts.
-conflicts=('linux-pocknix-sm8550<7.2.10-3' 'linux-pocknix-sm8250<7.2.10-4')
+depends=('sudo' 'pocknix-core' 'python' 'python-gobject' 'swh-plugins' 'zram-generator' 'polkit')
+# Versioned conflicts upgrade these in the same transaction: older kernels own the /flash deploy
+# files, older BSPs render a legacy boot style.
+conflicts=('linux-pocknix-sm8550<7.2.10-3' 'linux-pocknix-sm8250<7.2.10-4'
+           'pocknix-bsp-sm8550<0.2.0-25' 'pocknix-bsp-sm8250<0.1.0-31')
 optdepends=('scx-scheds: scx_lavd for pocknix-lavd.service (unit self-skips without it)')
 install=pocknix-bsp-common.install
 backup=('etc/security/limits.d/60-pocknix-deck.conf')
@@ -39,18 +40,16 @@ source=('pocknix-sleep' 'sdam-debug-pre' 'sdam-debug-post'
         'pocknix-rt-ladder' 'pocknix-rt-ladder.service' 'rtkit-limits.conf'
         '60-pocknix-deck.conf'
         'pocknix-cmdline-sync' '91-pocknix-cmdline.hook' 'cores.sh'
-        'pocknix-boot-deploy' 'pocknix-build-bootimg' 'pocknix-update-boot' '90-linux-pocknix.hook'
+        'pocknix-boot-deploy' '90-linux-pocknix.hook'
         'pocknix-bls-deploy' 'pocknix-abl-gate' '00-pocknix-abl-gate.hook'
         'pocknix-repo-line' 'pocknix-repo-line.service' '96-pocknix-repo-line.hook'
         'pocknix-speaker-dsp' 'pocknix-speaker-dsp-render' 'pocknix-speaker-dsp.service')
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm755 "${srcdir}/pocknix-sleep" \
@@ -154,8 +153,6 @@ package() {
   install -Dm644 "${srcdir}/60-pocknix-deck.conf" "${pkgdir}/etc/security/limits.d/60-pocknix-deck.conf"
 
   install -Dm755 "${srcdir}/pocknix-boot-deploy" "${pkgdir}/usr/lib/pocknix/pocknix-boot-deploy"
-  install -Dm755 "${srcdir}/pocknix-build-bootimg" "${pkgdir}/usr/bin/pocknix-build-bootimg"
-  install -Dm755 "${srcdir}/pocknix-update-boot" "${pkgdir}/usr/bin/pocknix-update-boot"
   install -Dm644 "${srcdir}/90-linux-pocknix.hook" \
     "${pkgdir}/usr/share/libalpm/hooks/90-linux-pocknix.hook"
   install -Dm755 "${srcdir}/pocknix-bls-deploy" "${pkgdir}/usr/lib/pocknix/pocknix-bls-deploy"
@@ -170,6 +167,8 @@ package() {
   # One-way: a device on OpenABL moves its pocknix repos to this update line for good.
   install -d "${pkgdir}/usr/share/pocknix"
   echo v2 > "${pkgdir}/usr/share/pocknix/repo-line"
+  # Arms 00-pocknix-abl-gate.hook: from here on only OpenABL boots what this package deploys.
+  : > "${pkgdir}/usr/share/pocknix/requires-openabl"
   install -Dm755 "${srcdir}/pocknix-cmdline-sync" "${pkgdir}/usr/lib/pocknix/pocknix-cmdline-sync"
   install -Dm644 "${srcdir}/91-pocknix-cmdline.hook" \
     "${pkgdir}/usr/share/libalpm/hooks/91-pocknix-cmdline.hook"

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# build-sd-image.sh - flashable SD image, laid out the way the device's ABL expects:
-#   p1 fat32 "${SD_BOOT_PARTNAME}": OpenABL's /Image, dtbs/ and loader/, the openabl/ install kit
-#      and, on the legacy styles, /KERNEL (+ EFI/ and boot/grub/ with the dtbs on arm-efi)
+# build-sd-image.sh - flashable SD image, laid out the way OpenABL expects:
+#   p1 fat32 "${SD_BOOT_PARTNAME}": OpenABL's /Image, dtbs/ and loader/, and the openabl/ install kit
 #   p2 btrfs "${ROOT_LABEL}": subvols @ @home @snapshots @pacman-cache @var-log
 # The kernel mounts root by PARTUUID (no initramfs) and boots the btrfs DEFAULT subvol: the
 # cmdline and fstab must never name one, that is what lets pocknix-rollback switch roots.
@@ -12,11 +11,9 @@ need_linux
 need_root sd-image
 for t in parted sgdisk mkfs.vfat mkfs.btrfs btrfs losetup rsync chroot truncate du; do need_tool "$t"; done   # sgdisk: gptfdisk pkg
 
-KERNEL_IMG="${IMAGE_DIR}/KERNEL"
 KOUT="${KERNEL_BUILD_DIR}/out"   # per-SoC (set in lib.sh)
 OUT="${IMAGE_DIR}/pocknix-${SOC}-sd.img"   # one image per SoC family -> name it so
 
-[ "${BOOTLOADER}" = bls ] || [ -f "${KERNEL_IMG}" ] || die "no ${KERNEL_IMG} — run 'make kernel' first"
 [ -d "${ROOTFS_DIR}" ] || die "no rootfs at ${ROOTFS_DIR} — run 'sudo make build' first"
 
 LOOP=""; MNT=""
@@ -49,7 +46,7 @@ ensure_kernel_in_rootfs() {
   fi
 }
 
-# ABL kit at the FAT root on every boot style: stock Android mounts this FAT, so a factory
+# ABL kit at the FAT root: stock Android mounts this FAT, so a factory
 # device is provisioned from the SD alone. Inert at boot.
 copy_abl_kit() {
   local w="${ROOTFS_DIR}/usr/bin/pocknix-refresh-abl-kit"
@@ -57,19 +54,7 @@ copy_abl_kit() {
   FLASH="$1" SRCROOT="${ROOTFS_DIR}" POCKNIX_ABL_SOC="${SOC}" bash "${w}" \
     || die "copying the OpenABL kit failed"
   [ -f "$1/openabl/abl_signed-${SOC^^}.elf" ] \
-    || die "no ${SOC^^} OpenABL kit copied to the boot FAT — is pocknix-openabl or pocknix-bootloader-${SOC} built and installed? (make packages + make build)"
-}
-
-# GRUB + cfg + grubenv come from pocknix-bootloader-${SOC} in the rootfs (its alpm hook
-# refreshes /flash from the same tree); only the dtbs come from the kernel build.
-populate_arm_efi_boot() {
-  local mnt="$1" bl="${ROOTFS_DIR}/usr/share/pocknix/bootloader"
-  [ -f "${bl}/EFI/BOOT/bootaa64.efi" ] \
-    || die "arm-efi: ${bl#${ROOTFS_DIR}}/EFI/BOOT/bootaa64.efi missing from the rootfs — is pocknix-bootloader-${SOC} built and installed? (make packages + make build)"
-  [ -f "${bl}/boot/grub/grub.cfg" ] \
-    || die "arm-efi: ${bl#${ROOTFS_DIR}}/boot/grub/grub.cfg missing from the rootfs"
-  rsync -rlt --no-owner --no-group "${bl}/EFI" "${bl}/boot" "${mnt}/"
-  cp "${KOUT}/dtbs/"*.dtb "${mnt}/boot/grub/"
+    || die "no ${SOC^^} OpenABL kit copied to the boot FAT — is pocknix-openabl built and installed? (make packages + make build)"
 }
 
 # The device's own writer, run from the rootfs, so the card matches what an update rewrites.
@@ -228,7 +213,7 @@ main() {
   parted -s "${OUT}" mkpart "${SD_BOOT_PARTNAME}" fat32 1MiB "${boot_end}MiB"
   parted -s "${OUT}" mkpart "${ROOT_LABEL}"        btrfs "${boot_end}MiB" 100%
   parted -s "${OUT}" set 1 legacy_boot on
-  # Fixed GUIDs: the boot entry, grub.cfg and fstab pin them, so an internal install with the
+  # Fixed GUIDs: the boot entry and fstab pin them, so an internal install with the
   # same partition name and label can never steal the SD boot's root.
   sgdisk --partition-guid=1:"${SD_BOOT_PARTUUID}" \
          --partition-guid=2:"${SD_ROOT_PARTUUID}" "${OUT}" >/dev/null
@@ -243,11 +228,6 @@ main() {
 
   MNT="$(mktemp -d)"
   mount "${LOOP}p1" "${MNT}"
-  if [ "${BOOTLOADER}" != bls ]; then
-    cp "${KERNEL_IMG}" "${MNT}/KERNEL"
-    ( cd "${MNT}" && md5sum KERNEL > KERNEL.md5 )
-  fi
-  if [ "${BOOTLOADER}" = arm-efi ]; then populate_arm_efi_boot "${MNT}"; fi
   copy_abl_kit "${MNT}"
   populate_bls_boot "${MNT}"
   sync; umount "${MNT}"

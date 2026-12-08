@@ -21,8 +21,7 @@ carries more chips than pocknix supports; _socs in the PKGBUILD picks ours.
 
 The four kit files (README, flash_abl.sh.template, backup_abl.sh,
 restore_backup_abl.sh) are VERBATIM copies from the ROCKNIX distribution repo,
-packages/tools/openabl/sources/ (GPL-2.0 tree, next 13d241a7d3), identical to
-the copies in packages/soc/pocknix-bootloader-sm8250 and -sm8550. The
+packages/tools/openabl/sources/ (GPL-2.0 tree, next 13d241a7d3). The
 PKGBUILD renders one flash_abl.sh per chip (%DEVICE% -> the chip folder name,
 as their package.mk does); diff them against the ROCKNIX tree when advancing
 the sync pin.

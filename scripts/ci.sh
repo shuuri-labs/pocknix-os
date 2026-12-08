@@ -68,7 +68,6 @@ cmd_changes() {
   add() { git cat-file -e "${head}:$2/PKGBUILD" 2>/dev/null && want["$1|$(basename "$2")"]=1; return 0; }
   bsps() {  # $1 = soc: the packages rendered from the profile and config/pocknix.conf
     add "$1" "devices/$1/packages/pocknix-bsp-$1"
-    add "$1" "packages/soc/pocknix-bootloader-$1"
   }
   while IFS= read -r f; do
     is_doc "${f}" && continue

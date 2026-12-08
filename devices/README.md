@@ -18,10 +18,10 @@ is invisible to them; `/etc/pocknix/device.conf` still overrides.
 
 Current families:
 
-* **sm8550** (qcom-abl): Retroid Pocket 6 (+TOP-DPAD), Retroid Pocket Nova, AYN Odin 2 /
+* **sm8550**: Retroid Pocket 6 (+TOP-DPAD), Retroid Pocket Nova, AYN Odin 2 /
   Mini / Portal, AYN Thor. The family RSInput controller config covers every board but the
   Thor, which has its own (its extra AYN key).
-* **sm8250** (arm-efi): Retroid Pocket 5, Retroid Pocket Flip 2; each also as a Visionox-panel revision (separate `-visionox` dtb + board conf, picked by the grub `visionox` marker file).
+* **sm8250**: Retroid Pocket 5, Retroid Pocket Flip 2; each also as a Visionox-panel revision (separate `-visionox` dtb + board conf, picked by its own entry in OpenABL's Device model menu).
 
 The first board a bullet names is the family's fallback: it must be the first `boards/models`
 row, which an unknown or absent model gets (`make check` pins the two together).
@@ -29,10 +29,8 @@ row, which an unknown or absent model gets (`make check` pins the two together).
 Adding a **board to an existing family**: a `boards/<board>.conf` (only what differs from
 `boards/family.conf`) + its `boards/models` row(s) + (if its controller differs) an
 inputplumber yaml/map with the board's dt-model `matches:` + a `[[device]]` entry in the
-BSP's `root/usr/share/steamos-manager/devices/pocknix-family.toml`, ahead of the SoC entry -
-plus, on arm-efi SoCs, a menuentry in the SoC grub.cfg.in template and the board in the BSP's board-select script
-(pocknix-sm8250-board-select). Bump the BSP (and bootloader) pkgrels. No new packages, no
-new image.
+BSP's `root/usr/share/steamos-manager/devices/pocknix-family.toml`, ahead of the SoC entry.
+Bump the BSP pkgrel. No new packages, no new image.
 
 ## Where a new file goes
 
@@ -40,8 +38,7 @@ new image.
 * A chip's own `arch=any` packages (its BSP, its device meta) go in `devices/<soc>/packages/`.
 * A recipe built per chip goes in `packages/soc/`, gated by its `socs` file. The goal is
   one recipe for every chip: `packages/soc/linux-pocknix/` builds every chip's kernel
-  package from its `kernel/<soc>/kernel.conf`; `pocknix-bootloader-<soc>` (GRUB, the legacy
-  styles' kit) is the remaining one-chip recipe. The OpenABL kit for every chip is
+  package from its `kernel/<soc>/kernel.conf`. The OpenABL kit for every chip is
   `packages/shared/pocknix-openabl`.
 * A recipe built per Adreno generation goes in `packages/gpu/`, gated by its `gpus` file
   against each profile's `GPU_GEN`. Neither dir takes the other's gate file.
@@ -53,7 +50,7 @@ new image.
 devices/<soc>/
   profile.conf                    # build-time facts that differ per family (see devices/sm8550):
                                   #   SOC (selects kernel/<soc>/ + vendor/rocknix-<soc>/),
-                                  #   BOOTLOADER (qcom-abl | arm-efi | bls),
+                                  #   BOOTLOADER (bls, the only style),
                                   #   KERNEL_CMDLINE_ROOT / KERNEL_CMDLINE_EXTRA (ONE cmdline
                                   #   for the family), DEVICE_PRETTY,
                                   #   GPU_GEN (Adreno generation, a6xx/a7xx/a8xx: selects the
@@ -89,7 +86,7 @@ devices/<soc>/
                                   #   No kernel-cmdline: the build renders it from the profile.
                                   #   MUST: depends=(pocknix-bsp-common)
                                   #   provides/conflicts=(pocknix-bsp)   <- wrong-device guard
-    pocknix-device-<soc>/         # metapackage: depends on the BSP + kernel + bootloader;
+    pocknix-device-<soc>/         # metapackage: depends on the BSP + kernel + pocknix-openabl;
                                   #   optdepends names its protons (the Pocknix Store installs
                                   #   those): exactly the ./gpus packages listing its GPU_GEN
                                   #   (make check enforces, either list), the stock ones otherwise.
@@ -104,13 +101,10 @@ devices/<soc>/
 If the family brings a **new SoC**, also create `kernel/<soc>/` (`kernel.conf` with the
 source pins, `KERNEL_PKGREL` (1 for a new chip) + `config/ patches/ dts/` -
 populated by `make sync` against the ROCKNIX device dir named in `ROCKNIX_SOC`); the kernel
-package needs no recipe of its own (`packages/soc/linux-pocknix/` packages `make kernel` output,
-plus `mkbootimg` on qcom-abl; the /flash deploy is bsp-common's and needs nothing per SoC). A `bls`
-SoC adds its OpenABL chip folder to `pocknix-openabl`'s `_socs` (+ its sha in README.provenance and
-its `scripts/soc-ids.allow` row) and its device meta depends on `pocknix-openabl`; the legacy
-styles still use a `packages/soc/pocknix-bootloader-<soc>/` - on arm-efi the GRUB payload + a
-grub.cfg.in template (see pocknix-bootloader-sm8250), on both the OpenABL install kit copied to
-the SD boot FAT. Each SoC gets its own pacman repo tree
+package needs no recipe of its own (`packages/soc/linux-pocknix/` packages `make kernel` output;
+the /flash deploy is bsp-common's and needs nothing per SoC). The SoC adds its OpenABL chip folder
+to `pocknix-openabl`'s `_socs` (+ its sha in README.provenance and its `scripts/soc-ids.allow`
+row) and its device meta depends on `pocknix-openabl`. Each SoC gets its own pacman repo tree
 (`build/localrepo/<soc>`, published at `POCKNIX_REPO_URL/<soc>`): the tuned packages
 (mesa, gamescope) share pkgnames across SoCs with different
 binaries, so the repos must not mix. They build for every SoC already (`socs` = `all`), and
@@ -119,8 +113,7 @@ profile's `GPU_GEN`: a new SoC on a known Adreno generation sets it and lists th
 a SoC-specific kernel config or a local patch delta goes in `kernel/<soc>/` (see
 kernel/README.md). `make check` validates every family: required files, family and board keys,
 the meta's `gpus` packages against `GPU_GEN`,
-the models table against boards/ and the dts model lines (and grub.cfg + board-select on
-arm-efi), the consumers' fallbacks, the rendered device.conf and family.conf, and that
+the models table against boards/ and the dts model lines, the consumers' fallbacks, the rendered device.conf and family.conf, and that
 the cmdline has no committed copy outside the profile. The BSP PKGBUILD installs what the
 build stages into its `./staged` (device.conf, family.conf, kernel-cmdline):
 copy an existing family's `package()`. A new tree is never published until its first
@@ -128,44 +121,32 @@ copy an existing family's `package()`. A new tree is never published until its f
 
 ## Boot styles (`BOOTLOADER` in profile.conf)
 
-On the device the style is `POCKNIX_BOOT_STYLE`, rendered into the BSP's family.conf from
-`BOOTLOADER`; bsp-common's `pocknix-boot-deploy` runs that style's /flash deploy for every
-kernel update, rollback and cmdline change. Kernel packages ship no deploy scripts or hooks.
+`bls` is the only style: OpenABL boots a Boot Loader Spec entry, so the device must run OpenABL
+first. On the device the style is `POCKNIX_BOOT_STYLE`, rendered into the BSP's family.conf from
+`BOOTLOADER`; bsp-common's `pocknix-boot-deploy` runs the /flash deploy for every kernel update,
+rollback and cmdline change. Kernel packages ship no deploy scripts or hooks.
 
-Every style also gets the OpenABL files, written by bsp-common's `pocknix-bls-deploy`: the raw
+The deploy is bsp-common's `pocknix-bls-deploy`: the raw
 `/Image`, every board dtb in `/dtbs/` (OpenABL's *Device model* menu lists them by dts `model`),
 and `loader/entries/pocknix.conf`, a Boot Loader Spec entry whose `options` are the BSP's
 `/usr/lib/pocknix/kernel-cmdline` (rendered by build-packages.sh from the profile's
 `KERNEL_CMDLINE`) with `root=` pinned to the install's root PARTUUID. It has no `devicetree`
 line, so the model picked in OpenABL's menu supplies the dtb. `Image.bak` +
 `pocknix-previous.conf` keep the previous kernel one menu pick away; `loader/loader.conf` names
-the default. OpenABL tries these entries before `EFI/BOOT/BOOTAA64.EFI`, and no other ABL reads
-them, so each ABL boots its own payload from the same FAT. The SD boot FAT also carries
+the default. It deletes `boot/grub/`: OpenABL takes a model's dtb from there before `/dtbs/`, so
+a copy left by an older GRUB install would boot instead. The SD boot FAT also carries
 `openabl/`: the first-install kit for flashing OpenABL from rooted stock Android - inert at
 boot, pocknix never flashes it itself (only the user-run `pocknix-update-abl`). bsp-common's
 `abl-kit.sh` picks the running SoC's elf (the exact `qcom,<soc>` device-tree compatible) from
-`pocknix-openabl`, else from a `pocknix-bootloader-<soc>` kit; `pocknix-refresh-abl-kit` copies
+`pocknix-openabl`; `pocknix-refresh-abl-kit` copies
 only that SoC's elf and `flash_abl.sh` there, and `pocknix-update-abl` flashes the same elf.
-bsp-common's dormant `00-pocknix-abl-gate.hook` refuses any package
-carrying `usr/share/pocknix/requires-openabl` unless the device runs OpenABL and has its boot
-entry. Its `pocknix-repo-line` (boot service + hook) moves the https `[pocknix]` and
+bsp-common's `00-pocknix-abl-gate.hook` refuses any package carrying
+`usr/share/pocknix/requires-openabl` (bsp-common itself ships it) unless the device runs OpenABL
+and has its boot entry. Its `pocknix-repo-line` (boot service + hook) moves the https `[pocknix]` and
 `[pocknix-shared]` servers to `<base>/<line>/<repo>` once `usr/share/pocknix/repo-line` names a
 line and the device runs OpenABL, so releases that need OpenABL sit where only such devices look. The
 line builds publish to and images point at is `POCKNIX_REPO_URL` in config/pocknix.conf;
 `[pocknix-base]` sits outside the lines.
-
-* `qcom-abl` (sm8550): the ROCKNIX ABL boots an Android boot image (`/KERNEL`,
-  mkbootimg, cmdline baked in, all dtbs appended - ABL picks by board id); bsp-common's kernel
-  hook rebuilds /flash/KERNEL on device.
-* `arm-efi` (sm8250): the ABL chainloads GRUB (`EFI/BOOT/bootaa64.efi`); `/KERNEL` is
-  a RAW Image; the board dtb is a separate `/boot/grub/<board>.dtb`; the cmdline lives
-  in grub.cfg, rendered from `packages/soc/pocknix-bootloader-<soc>/grub.cfg.in` with the
-  profile's `KERNEL_CMDLINE` in place of each entry's `@KERNEL_CMDLINE@` (build-packages.sh
-  stages it; a profile edit rebuilds the BSP and the bootloader package). Board selection at the boot
-  level is the GRUB menuentry; at the OS level it's device.conf + model gates. A factory ABL
-  boots this chain.
-* `bls`: the OpenABL files alone, so the device must run OpenABL first: no `/KERNEL` on the SD
-  image or the internal FAT, and the kit comes from `pocknix-openabl`.
 
 ## The runtime contract (`/usr/lib/pocknix/device.conf` -> `boards/<board>.conf`)
 
@@ -192,7 +173,7 @@ leaves it unset); otherwise it says what a board without the key gets. Keys:
 | `POCKNIX_BIG_CORES` | via cores.sh: pocknix-steam-env (-> pocknix-game-launch), pocknix-rt-ladder, emulator launchers, Pocknix Control | required | cores games and emulators are pinned to; the cores left out are the small cores irq work goes to (on a SoC with no little cluster, leave two mids out). The one among them with the highest cpu_capacity, if any, is the prime core Fastest Core First puts first |
 | `POCKNIX_SPEAKER_SINK` | pocknix-speaker-dsp-render | no speaker DSP | `node.name` of the UCM speaker sink the speaker DSP sits in front of; the same on every board of a family, so it lives in family.conf |
 | `POCKNIX_SPEAKER_PROFILE` | pocknix-speaker-dsp-render | no speaker DSP | the board's speaker profile: `usr/share/pocknix/speaker-dsp/<name>.conf` in the family BSP (see "Speaker DSP profiles") |
-| `POCKNIX_BOOT_STYLE` | pocknix-install-internal, pocknix-boot-deploy (the kernel hook, pocknix-rollback, pocknix-cmdline-sync) | required | qcom-abl, arm-efi or bls (rendered from the profile's `BOOTLOADER`): selects the legacy /flash kernel deploy beside the OpenABL one (`pocknix-build-bootimg`, `pocknix-update-boot` or none) and the internal install's `/KERNEL` requirement (not on bls) and grub.cfg pin (arm-efi; its fstab is PARTUUID on every style) |
+| `POCKNIX_BOOT_STYLE` | pocknix-install-internal, pocknix-boot-deploy (the kernel hook, pocknix-rollback) | required | `bls` (rendered from the profile's `BOOTLOADER`): install-internal refuses any other value, as a BSP from before OpenABL-only; boot-deploy warns and still writes the OpenABL files |
 | `POCKNIX_INTERNAL_DISK` | pocknix-install/uninstall-internal, installer-gui, pocknix-tools, pocknix-rollback, pocknix-internal-boot-rename | required | internal disk |
 | `POCKNIX_BOOT_GPT_NAME` / `POCKNIX_BOOT_FAT_LABEL`, `POCKNIX_ROOT_LABEL` | pocknix-install/uninstall-internal, pocknix-tools (root label), pocknix-rollback, pocknix-internal-boot-rename (root label) | required | internal-install boot contract (the two labels are rendered from `SD_FAT_LABEL` / `ROOT_LABEL`, config/pocknix.conf defaults a profile may override) |
 
@@ -213,8 +194,6 @@ Picking the display values for a new board:
 
 Every consumer also falls back to the RP6 values when a required key (or the whole file) is
 absent, so a missing/partial device.conf degrades to known-good behavior instead of breaking.
-(The `POCKNIX_BOOT_STYLE` gate exists precisely because those fallbacks would be wrong
-on an arm-efi board's internal storage.)
 `make check` holds each consumer's `${POCKNIX_<key>:-<value>}` to that rule: a required key's
 fallback is the RP6 value, an optional key's is 0 or empty, and `scripts/fallbacks.allow` lists
 the exceptions with a reason.
@@ -256,13 +235,12 @@ rejects or no board uses, and a key list above out of step with the renderer.
    values per the rule above + a `boards/models` row per DT model string.
 3. InputPlumber: extend the family yaml's `matches:` if the board shares the family
    controller, or add a new model-gated yaml + capability map if it differs.
-4. UCM if the sound card name differs; udev quirks as needed. arm-efi: add the board's
-   grub.cfg menuentry and its arm in the BSP's board-select script.
+4. UCM if the sound card name differs; udev quirks as needed.
    Dual-screen board: the `POCKNIX_PANEL2_*`/`POCKNIX_TOUCH*` keys plus a udev rule
    ignoring the second touchscreen unless `/run/pocknix/second-screen` exists (see
    the sm8550 BSP's Thor rule); gamescope blanks the second panel by itself.
    Speakers: `POCKNIX_SPEAKER_SINK` in family.conf plus `POCKNIX_SPEAKER_PROFILE` and a
    profile only with a measured or published curve; otherwise leave both unset.
-5. `make check` (board keys, models table, grub menuentries); bump pkgrels; `make build DEVICE=<soc>`.
+5. `make check` (board keys, models table); bump pkgrels; `make build DEVICE=<soc>`.
    No shared file should need editing; if one does, the boundary has a hole: fix the
    boundary, not the device.

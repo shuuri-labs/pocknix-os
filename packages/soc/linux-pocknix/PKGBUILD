@@ -14,9 +14,6 @@ license=('GPL-2.0-only')   # the Linux kernel
 provides=("linux=${pkgver}" ${POCKNIX_KERNEL_LEGACY_NAMES})
 conflicts=('linux-aarch64' ${POCKNIX_KERNEL_LEGACY_NAMES})
 replaces=('linux-aarch64' ${POCKNIX_KERNEL_LEGACY_NAMES})
-# qcom-abl: python runs the shipped mkbootimg for the on-device /flash/KERNEL rebuild. arm-efi has
-# no boot image (GRUB loads Image + dtb, cmdline in grub.cfg), so the deploy copies Image + dtbs.
-case "${POCKNIX_BOOTLOADER:?set by build-packages.sh}" in qcom-abl) depends=('python') ;; esac
 install=linux-pocknix.install
 options=('!strip')          # the kernel Image and DTBs must not be stripped
 
@@ -38,9 +35,4 @@ package() {
 
   # the install scriptlet and the /flash deploy read this to find the modules dir
   install -Dm644 /dev/stdin "${pkgdir}/usr/lib/pocknix/kernelrelease" <<<"${kver}"
-
-  [ "${POCKNIX_BOOTLOADER}" = qcom-abl ] || return 0
-  # On-device /flash/KERNEL rebuild path; the cmdline it reads comes from the device's BSP.
-  [ -d "${out}/mkbootimg" ] || { echo "${pkgname}: ${out}/mkbootimg missing, re-run 'make kernel DEVICE=${POCKNIX_SOC}'" >&2; return 1; }
-  cp -r "${out}/mkbootimg" "${pkgdir}/usr/lib/pocknix/mkbootimg"
 }

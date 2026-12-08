@@ -142,7 +142,6 @@ setup_chroot() {
 pkg_extra_srcs() {  # $1 = package name
   case "$1" in
     "${DEVICE_BSP_PKG}") echo "${DEVICE_DIR}/profile.conf ${CONFIG_DIR}/pocknix.conf ${POCKNIX_ROOT}/scripts/render-bsp.sh" ;;
-    "pocknix-bootloader-${SOC}") echo "${DEVICE_DIR}/profile.conf ${CONFIG_DIR}/pocknix.conf" ;;
     "${KERNEL_PKG}") echo "${KERNEL_DIR}/kernel.conf" ;;
   esac
 }
@@ -165,7 +164,6 @@ pkg_env() {  # $1 = package dir
   printf ' %s=%q' \
     POCKNIX_SOC "${SOC}" \
     POCKNIX_TUNE_CFLAGS "${POCKNIX_TUNE_CFLAGS}" \
-    POCKNIX_BOOTLOADER "${BOOTLOADER}" \
     POCKNIX_KERNEL_PKG "${KERNEL_PKG}" \
     POCKNIX_KERNEL_VERSION "${KERNEL_VERSION}" \
     POCKNIX_KERNEL_PKGREL "${KERNEL_PKGREL:-}" \
@@ -223,9 +221,8 @@ build_one() {
     fi
     cp -a "${kout}" "${BROOT}/build/${name}/staged"
   fi
-  # The cmdline is written once, in the profile: the BSP installs it for the on-device boot files,
-  # the arm-efi bootloader renders it into grub.cfg.
-  if [ "${name}" = "${DEVICE_BSP_PKG}" ] || [ "${name}" = "pocknix-bootloader-${SOC}" ]; then
+  # The cmdline is written once, in the profile; the BSP installs it for the on-device boot files.
+  if [ "${name}" = "${DEVICE_BSP_PKG}" ]; then
     mkdir -p "${BROOT}/build/${name}/staged"
     printf '%s\n' "${KERNEL_CMDLINE}" > "${BROOT}/build/${name}/staged/kernel-cmdline"
   fi

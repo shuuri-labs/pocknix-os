@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 # build-kernel.sh — build the linux-pocknix kernel for the selected device's SoC
-# (kernel/${SOC}/, chosen by the device profile) and stage the boot artifact for
-# the SoC's BOOTLOADER style: qcom-abl (mkbootimg Android boot image, sm8550) or
-# arm-efi (raw Image loaded by GRUB, sm8250). The recipe:
+# (kernel/${SOC}/, chosen by the device profile). The recipe:
 #
 #   stock kernel.org linux-${KERNEL_VERSION}   (pinned in kernel/${SOC}/kernel.conf)
 #     + patch stack in numeric subdir order: kernel/${SOC}/patches/*/
@@ -10,16 +8,13 @@
 #     + the SoC tree's device trees (kernel/${SOC}/dts) with ensured Makefile entries
 #     + the SoC config (kernel/${SOC}/config/linux.aarch64.conf)
 #   -> make Image dtbs modules
-#   -> boot image = gzip(Image) ++ appended DTBs, empty cpio ramdisk, mkbootimg (header v0)
 #
 # We boot a btrfs root with NO initramfs (UFS/SCSI/btrfs are built-in), so the
 # cmdline uses a standard root= spec (KERNEL_CMDLINE), not a
-# boot=/disk=LABEL= convention, and the ramdisk stays an empty cpio.
+# boot=/disk=LABEL= convention. OpenABL loads the raw Image and the model's dtb.
 #
 # Outputs (per SoC):
-#   build/kernel/<soc>/out/{Image,dtbs/,modroot/lib/modules/<ver>/,kernelrelease,soc}
-#   build/image/<soc>/KERNEL   (qcom-abl: the boot image; arm-efi: the raw Image
-#                               -> either way, deploy to /flash/KERNEL)
+#   build/kernel/<soc>/out/{Image,dtbs/,modroot/lib/modules/<ver>/,kernelrelease,soc,cmdline}
 
 source "$(dirname "$0")/lib.sh"
 need_linux
@@ -30,7 +25,6 @@ for t in curl tar xz gzip make gcc bc flex bison python3 git rsync pahole; do ne
 KBUILD="${KERNEL_BUILD_DIR}"   # per-SoC: build/kernel/${SOC} (set in lib.sh)
 KSRC="${KBUILD}/linux-${KERNEL_VERSION}"
 JOBS="${JOBS:-$(nproc)}"
-MKBOOTIMG=""
 
 # native on aarch64, else require an aarch64 cross toolchain
 if [ "$(uname -m)" = "aarch64" ]; then
@@ -193,46 +187,6 @@ stage() {
   ok "kernel $(cat "${KBUILD}/out/kernelrelease") staged ($(ls "${KBUILD}/out/dtbs" | wc -l | tr -d ' ') dtbs)"
 }
 
-fetch_mkbootimg() {
-  MKBOOTIMG="${KBUILD}/mkbootimg/mkbootimg.py"
-  [ -f "${MKBOOTIMG}" ] && return 0
-  log "fetching mkbootimg (${MKBOOTIMG_COMMIT:0:12})"
-  rm -rf "${KBUILD}/mkbootimg-src"
-  git clone -q "${MKBOOTIMG_URL}" "${KBUILD}/mkbootimg-src" || die "mkbootimg clone failed"
-  git -C "${KBUILD}/mkbootimg-src" checkout -q "${MKBOOTIMG_COMMIT}" \
-    || warn "mkbootimg: pinned commit unavailable, using clone HEAD"
-  mkdir -p "${KBUILD}/mkbootimg"
-  cp -r "${KBUILD}/mkbootimg-src/gki" "${KBUILD}/mkbootimg-src/mkbootimg.py" "${KBUILD}/mkbootimg/"
-}
-
-# Assemble the qcom-abl boot image. $1 = optional ramdisk path; default is an empty
-# cpio (we have no initramfs). gzip(Image) with all DTBs appended is the "kernel".
-assemble_bootimg() {
-  fetch_mkbootimg
-  mkdir -p "${IMAGE_DIR}"
-  local kgz="${KBUILD}/out/kernel.gz" ramdisk="${1:-}" d
-  gzip -c "${KBUILD}/out/Image" > "${kgz}"
-  for d in "${KBUILD}"/out/dtbs/*.dtb; do [ -f "${d}" ] && cat "${d}" >> "${kgz}"; done
-  if [ -z "${ramdisk}" ]; then
-    # No initramfs (UFS/btrfs built in): a valid empty cpio avoids "Initramfs unpacking failed".
-    ramdisk="${KBUILD}/out/ramdisk.empty"
-    if have cpio; then
-      printf '' | cpio -o -H newc --quiet > "${ramdisk}" 2>/dev/null
-    else
-      printf 'dummy' > "${ramdisk}"
-    fi
-  fi
-  log "assembling qcom-abl boot image -> ${IMAGE_DIR}/KERNEL"
-  python3 "${MKBOOTIMG}" \
-    --kernel "${kgz}" --ramdisk "${ramdisk}" \
-    --kernel_offset 0x00000000 --ramdisk_offset 0x00000000 --tags_offset 0x00000000 \
-    --os_version 12.0.0 --os_patch_level "$(date '+%Y-%m')" --header_version 0 \
-    --cmdline "${KERNEL_CMDLINE}" \
-    -o "${IMAGE_DIR}/KERNEL" || die "mkbootimg failed"
-  ok "boot image ready -> ${IMAGE_DIR}/KERNEL"
-  log "cmdline: ${KERNEL_CMDLINE}"
-}
-
 main() {
   fetch_source
   apply_patches
@@ -241,25 +195,10 @@ main() {
   configure
   build_kernel
   stage
-  case "${BOOTLOADER}" in
-    arm-efi)
-      # arm-efi: GRUB's "linux /KERNEL" loads a raw Image; the dtb and cmdline come from grub.cfg
-      # (pocknix-bootloader-<soc>). No Android boot image, no appended dtbs.
-      mkdir -p "${IMAGE_DIR}"
-      cp "${KBUILD}/out/Image" "${IMAGE_DIR}/KERNEL"
-      ok "raw Image staged -> ${IMAGE_DIR}/KERNEL (arm-efi: cmdline + dtb come from GRUB)"
-      ;;
-    *)
-      assemble_bootimg "$@"
-      # The package ships mkbootimg so its alpm hook rebuilds /flash/KERNEL the same way on the
-      # device; out/cmdline is only a build record (the hook reads the BSP's).
-      rm -rf "${KBUILD}/out/mkbootimg"
-      cp -r "${KBUILD}/mkbootimg" "${KBUILD}/out/mkbootimg"
-      ;;
-  esac
+  # A build record only: the device deploy reads the BSP's kernel-cmdline.
   printf '%s' "${KERNEL_CMDLINE}" > "${KBUILD}/out/cmdline"
   # SoC marker: records which SoC produced out/, so downstream checks catch a copied/renamed dir.
   printf '%s' "${SOC}" > "${KBUILD}/out/soc"
   ok "${KERNEL_PKG} build complete"
 }
-main "$@"
+main

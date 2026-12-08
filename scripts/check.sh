@@ -306,7 +306,7 @@ check_boards() {  # $1 = SoC, $2 = boards dir
     echo "models: '${m//$'\001'/ }' is listed twice"
   done
   # The fallback board is the family's reference board: the first one its README bullet names.
-  want="$(sed -nE "s/^\* \*\*${soc}\*\* \([^)]*\): ([^,;(]*[^,;( ]).*/\1/p" "${POCKNIX_ROOT}/devices/README.md")"
+  want="$(sed -nE "s/^\* \*\*${soc}\*\*( \([^)]*\))?: ([^,;(]*[^,;( ]).*/\2/p" "${POCKNIX_ROOT}/devices/README.md")"
   [ "${firstm}" = "${want}" ] ||
     echo "models: first row (the fallback) is '${firstm}', devices/README.md names '${want}' first"
 
@@ -361,7 +361,7 @@ kernel_get() {  # $1 = SoC, $2 = variable name
 # Prints one problem per line for a SoC family; nothing means it is fine.
 check_family() {  # $1 = SoC
   local soc="$1" dev="${POCKNIX_ROOT}/devices/$1" bsp="${POCKNIX_ROOT}/devices/$1/packages/pocknix-bsp-$1"
-  local f p grub ids sel b m pb pm ok gen meta rel
+  local f p gen meta rel
   for f in "devices/${soc}/profile.conf" "devices/${soc}/tuning.conf" "kernel/${soc}/kernel.conf"; do
     [ -f "${POCKNIX_ROOT}/${f}" ] || echo "missing ${f}"
   done
@@ -390,36 +390,6 @@ check_family() {  # $1 = SoC
   # Without it the on-device boot-file writers skip or refuse, leaving the old kernel booting.
   grep -q 'staged/kernel-cmdline' "${bsp}/PKGBUILD" ||
     echo "BSP PKGBUILD does not install staged/kernel-cmdline"
-  [ -f "${bsp}/boards/models" ] || return 0
-  # arm-efi picks the dtb before Linux runs, so GRUB needs a menuentry per board too.
-  grub="${POCKNIX_ROOT}/packages/soc/pocknix-bootloader-${soc}/grub.cfg.in"
-  if [ -f "${grub}" ]; then
-    sed -n 's|^[[:space:]]*linux /KERNEL ||p' "${grub}" | grep -qvx '@KERNEL_CMDLINE@' &&
-      echo "a grub.cfg.in menuentry spells out a cmdline instead of @KERNEL_CMDLINE@"
-    ids="$(sed -nE "s/^menuentry .* --id '([^']+)'.*/\1/p" "${grub}" | sort -u | paste -sd ' ' -)"
-    [ "${ids}" = "$(grep -vE '^[[:space:]]*(#|$)' "${bsp}/boards/models" | awk '{print $1}' | sort -u | paste -sd ' ' -)" ] ||
-      echo "grub.cfg menuentry ids (${ids}) differ from the boards/models boards"
-  fi
-  # board-select maps the booted model back to a board; a panel variant (<board>-<x>,
-  # "<model> <X>") rides its base board's arm.
-  sel="${bsp}/root/usr/lib/pocknix/pocknix-${soc}-board-select"
-  if [ -f "${sel}" ]; then
-    local pairs
-    pairs="$(sed -nE 's/^[[:space:]]*"([^"]+)"\)[[:space:]]+booted=([^ ;]+).*/\2|\1/p' "${sel}")"
-    while IFS='|' read -r pb pm; do
-      grep -qxE "${pb}[[:space:]]+${pm}" "${bsp}/boards/models" ||
-        echo "board-select maps '${pm}' to ${pb}, boards/models does not"
-    done <<< "${pairs}"
-    while read -r b m; do
-      case "${b}" in ''|'#'*) continue ;; esac
-      ok=0
-      while IFS='|' read -r pb pm; do
-        { [ "${b}" = "${pb}" ] && [ "${m}" = "${pm}" ]; } && ok=1
-        case "${b}|${m}" in "${pb}"-*"|${pm} "*) ok=1 ;; esac
-      done <<< "${pairs}"
-      [ "${ok}" = 1 ] || echo "board-select has no arm for '${m}' (${b})"
-    done < "${bsp}/boards/models"
-  fi
 }
 
 # Either half alone is a family: a profile without a kernel dir must fail, not go unchecked.
@@ -557,11 +527,6 @@ if [ -d "${KERNEL_BUILD_DIR}/out" ]; then
   note "kernel build" "$(cat "${KERNEL_BUILD_DIR}/out/kernelrelease" 2>/dev/null || echo present)"
 else
   note "kernel build" "run 'make kernel'"
-fi
-if [ -f "${IMAGE_DIR}/KERNEL" ]; then
-  note "boot image KERNEL" "$(du -h "${IMAGE_DIR}/KERNEL" | cut -f1) (qcom-abl)"
-else
-  note "boot image KERNEL" "not built (make kernel)"
 fi
 [ -d "${ROOTFS_DIR}" ] && note "rootfs" "present"
 

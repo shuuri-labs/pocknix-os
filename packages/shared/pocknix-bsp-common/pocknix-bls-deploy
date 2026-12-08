@@ -1,11 +1,13 @@
 #!/bin/bash
 # pocknix-bls-deploy — write the OpenABL boot files on /flash from the installed kernel: /Image,
 # /dtbs/*.dtb and loader/entries/pocknix.conf, whose options are kernel-cmdline with root= pinned
-# to this install's root PARTUUID. Legacy payloads (KERNEL, EFI/, boot/grub/) are left alone,
-# except boot/grub dtbs the kernel no longer ships, which OpenABL's model menu also lists.
+# to this install's root PARTUUID. It deletes boot/grub/ (OpenABL takes a model's dtb from there
+# before dtbs/, so a legacy copy would boot); other legacy files (KERNEL, EFI/) are left alone.
 # Every write is tmp + rename, Image, then dtbs, then the entries: a cut leaves the previous set
 # or the new one under each name. Idempotent: an unchanged Image keeps Image.bak.
-# FLASH / SRCROOT / OUT_SUFFIX as in pocknix-build-bootimg; ROOT_PARTUUID overrides the running root.
+# FLASH = the boot FAT; SRCROOT = the root whose kernel is deployed (a snapshot, the image rootfs);
+# OUT_SUFFIX stages every name as <name><suffix> for a rollback; ROOT_PARTUUID overrides the
+# running root.
 set -euo pipefail
 
 FLASH="${FLASH:-/flash}"
@@ -55,6 +57,8 @@ same() { [ -f "$2" ] && cmp -s "$1" "$2"; }
 # Leftovers from a cut write go before the space check, which would otherwise count them.
 mount -o remount,rw "$FLASH" 2>/dev/null || true
 rm -f "$FLASH"/Image*.tmp "$FLASH"/dtbs/*.tmp "$FLASH"/loader/*.tmp "$FLASH"/loader/entries/*.tmp
+# Staging too: a rollback target from before this deploy may have refilled it.
+rm -rf "$FLASH/boot/grub"
 
 image_new=1
 [ -z "$OUT_SUFFIX" ] && same "${SRCROOT}/boot/Image" "$FLASH/Image" && image_new=0
@@ -81,10 +85,10 @@ for d in "${dtbs[@]}"; do
   same "$d" "$FLASH/dtbs/$(basename "$d")" && [ -z "$OUT_SUFFIX" ] && continue
   put "$d" "$FLASH/dtbs/$(basename "$d")${OUT_SUFFIX}"
 done
-# OpenABL's model menu lists every dtb in both and shows only the first 64 by name, so a board
-# the kernel dropped must go too.
+# OpenABL's model menu shows only the first 64 models by name, so a board the kernel dropped
+# must go too.
 if [ -z "$OUT_SUFFIX" ]; then
-  for d in "$FLASH"/dtbs/*.dtb "$FLASH"/boot/grub/*.dtb; do
+  for d in "$FLASH"/dtbs/*.dtb; do
     [ -f "${SRCROOT}/boot/dtbs/$(basename "$d")" ] || rm -f "$d"
   done
 fi
