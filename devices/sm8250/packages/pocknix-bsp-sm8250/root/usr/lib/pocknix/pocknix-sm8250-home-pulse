@@ -1,0 +1,11 @@
+#!/bin/sh
+# pocknix-sm8250-home-pulse: run at gamepad add and on upgrade; sets the retroid driver's home hold
+# to the board's POCKNIX_HOME_PULSE_STRETCH_MS. Unset or unknown board leaves the kernel default.
+for _dc in /usr/lib/pocknix/device.conf /etc/pocknix/device.conf; do
+  [ -r "${_dc}" ] && . "${_dc}"
+done
+
+param=/sys/module/retroid/parameters/home_pulse_stretch_ms
+[ -z "${POCKNIX_BOARD_UNKNOWN:-}" ] && [ -n "${POCKNIX_HOME_PULSE_STRETCH_MS:-}" ] &&
+  [ -w "${param}" ] || exit 0
+printf '%s\n' "${POCKNIX_HOME_PULSE_STRETCH_MS}" > "${param}"

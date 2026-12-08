@@ -21,7 +21,8 @@ Last rebased: 2026-11-06 (s2idle stack 3).
 ### Gamepad
 
 - **1069** Home works as a chord modifier (Guide+A on the Flip 2): retroid-gamepad stretches the
-  firmware's fixed home pulse. Source: ours.
+  firmware's fixed home pulse. Trap: pocknix-bsp-sm8250 writes `home_pulse_stretch_ms` per board,
+  so keep the param name and 0 = off. Source: ours.
 
 ### Boot
 

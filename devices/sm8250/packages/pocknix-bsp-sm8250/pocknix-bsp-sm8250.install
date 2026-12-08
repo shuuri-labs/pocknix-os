@@ -3,5 +3,7 @@
 # never too hot.
 post_upgrade() {
   [ -d /run/systemd/system ] && systemctl start --no-block pocknix-sm8250-audio-heal.service
+  # the gamepad is already up, so its udev add (which sets the home hold) won't fire again
+  /usr/lib/pocknix/pocknix-sm8250-home-pulse
   return 0
 }
