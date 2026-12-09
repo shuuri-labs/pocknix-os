@@ -13,6 +13,8 @@ CLIENT="${CLIENT_DIR}/steam"
 # Same game-launch env as game mode. Before the LD_LIBRARY_PATH below, or compat tools get Steam's
 # private libs back as their SYSTEM_LD_LIBRARY_PATH.
 . /usr/lib/pocknix/pocknix-steam-env
+# Not exported: only the client's exec at the end gets it.
+. /usr/lib/pocknix/pocknix-steam-client-env
 
 # Client's own dir FIRST: its bundled libvpx.so.6 must shadow the system one.
 export LD_LIBRARY_PATH="${CLIENT_DIR}:${STEAM}/lib/aarch64-linux-gnu"
@@ -41,4 +43,4 @@ fi
 . /usr/lib/pocknix/pocknix-steam-channel
 pocknix_steam_channel_guard "${STEAM}"
 
-exec "${CLIENT}" "$@"
+exec env "${CLIENT_ENV[@]}" "${CLIENT}" "$@"

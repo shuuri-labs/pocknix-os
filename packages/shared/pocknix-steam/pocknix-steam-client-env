@@ -1,0 +1,22 @@
+# pocknix-steam-client-env: per-user env for the Steam client process, sourced by both launchers.
+# Reads NAME=value lines from ${XDG_CONFIG_HOME:-~/.config}/pocknix/steam-client.env so users never
+# edit the package-owned launchers. Values are literal (no expansion, no quotes); blank lines and #
+# comments are skipped, malformed lines skipped with a warning. The launchers pass the array to the
+# client's own env command, so gamescope, the splash and the -shutdown call don't get it.
+CLIENT_ENV=()
+_pocknix_client_env="${XDG_CONFIG_HOME:-${HOME}/.config}/pocknix/steam-client.env"
+if [ -r "${_pocknix_client_env}" ]; then
+  while IFS= read -r _pocknix_line || [ -n "${_pocknix_line}" ]; do
+    # A file saved on Windows ends each line in CR.
+    _pocknix_line="${_pocknix_line%$'\r'}"
+    case "${_pocknix_line}" in
+      ''|'#'*) continue ;;
+    esac
+    if [[ "${_pocknix_line}" == *=* && "${_pocknix_line%%=*}" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+      CLIENT_ENV+=("${_pocknix_line}")
+    else
+      echo "pocknix-steam-client-env: ignoring malformed line: ${_pocknix_line}" >&2
+    fi
+  done < "${_pocknix_client_env}"
+fi
+unset _pocknix_client_env _pocknix_line
