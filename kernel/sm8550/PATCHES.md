@@ -36,7 +36,8 @@ Last rebased: 2026-11-11 (DPU colour LUTs).
 
 - **1055** The gamepad MCU supply is cut across suspend. Source: armada PR #545.
 - **1056** The htr3212 stick LEDs get PM ops, so they release the rail they share with the MCU.
-  Source: armada PR #545.
+  Source: armada PR #545. Drop: once the synced driver carries the PM ops (ROCKNIX's sm8750
+  copy already does).
 - **1057, 1058, 1059** The ADSP graphs are released across suspend, so an open sound no longer
   keeps the ADSP awake. Trap: 1059 is rebased onto ROCKNIX 0612 and needs 1058, so 1057-1059
   stay together. Source: armada PR #545.

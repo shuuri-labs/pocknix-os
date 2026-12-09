@@ -39,6 +39,11 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   Needs: 1097. Source: ours; goes upstream (`drm/msm/dsi`). Drop: once mainline has it.
 - **1118** DDR can self-refresh in sleep: the CPU to DDR interconnect votes are tagged active-only,
   so they leave the sleep set. Source: gennro, via kettlelinux 0114 and armada 0568.
+- **1151** The htr3212 stick LEDs get PM ops, so they release the rail they share with the MCU.
+  Source: armada PR #545, same as SM8550 1056. Drop: once the synced driver carries the PM ops
+  (ROCKNIX's sm8750 copy already does).
+- **1152** The gamepad MCU releases its supply during sleep and reinitializes over UART on resume.
+  Applies: the Flip 2 dts supplies `vdd-supply`. Source: ours.
 
 ### Charger and battery
 
@@ -103,7 +108,8 @@ The local delta `kernel/sm8250/sync-keep` restores after each make sync.
   in the common dtsi, which also builds boards Pocknix does not ship. Needs: 1073 (without its
   adapter allowance 9 V input reads as over-voltage). Source: ROCKNIX PR #3386 (the 9 V PDO).
 - `kernel/sm8250/dts/qcom/sm8250-retroidpocket-flip2.dts`: the lid wakes only on opening, so
-  closing it on a sleeping Flip 2 no longer wakes it (armada's Flip 2 dts).
+  closing it on a sleeping Flip 2 no longer wakes it (armada's Flip 2 dts). Give the gamepad
+  a `vdd-supply` and let the shared `vreg_mcu_3v3` rail switch off in sleep. Needs: 1151, 1152.
 - Deleted: 20-version/0011 adc-tm5 (already in 7.2.x stable), 20-version/9999 (perf rust
   target, perf not built).
 
