@@ -1,0 +1,30 @@
+# pocknix-bsp-sm8750 provenance
+
+Files under root/ that started from another project: the source, how ours differs, and when it
+was last synced. make sync covers none of them; re-diff by hand on a ROCKNIX pin bump.
+
+
+# alsa-ucm (AYN-Odin3): usr/share/alsa/ucm2/AYN/Odin3/ and conf.d/sm8750/
+
+Source: ROCKNIX alsa-ucm-conf patches/SM8750/0001_SM8750-AYN-Odin3 + 0002 (the EFI-boot card
+name, ayn-AYNOdin3-.conf), `next`; author credits kept in the files.
+
+Ours:
+  - HiFi.conf: the Headphones ordering comment shortened
+
+Last synced: 2026-11-11.
+
+
+# InputPlumber maps: usr/share/inputplumber/
+
+Source: ROCKNIX devices/SM8750/filesystem/usr/share/inputplumber/ capability_maps/ayn_mcu.yaml
+and devices/01-ayn-controller.yaml, `next`.
+
+Ours:
+  - ayn_mcu.yaml: BTN_BACK is the gamepad QuickAccess button, not keyboard F1; the back paddles
+    map to Left/RightPaddle1
+  - 01-ayn-controller.yaml: named "AYN Odin 3 (RSInput)", comments trimmed
+
+Not taken: the Konkr maps (konkr_gamepad, konkr_sysbtn, 50-konkr_pf_elite; no board).
+
+Last synced: 2026-11-11.

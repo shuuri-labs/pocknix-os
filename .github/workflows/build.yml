@@ -181,6 +181,8 @@ jobs:
             shared: --shared
           - soc: sm8250
             shared: ""
+          - soc: sm8750
+            shared: ""
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/build-host

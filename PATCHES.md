@@ -10,6 +10,7 @@ is not taken, retired numbers); files ported from another project record theirs 
 | kernel (common) | [kernel/common/PATCHES.md](kernel/common/PATCHES.md) | Each SoC's kernel, after the SoC's own stack |
 | kernel (sm8550) | [kernel/sm8550/PATCHES.md](kernel/sm8550/PATCHES.md) | Stock 7.2.10 + ROCKNIX `next` 6103571f67 (2026-10-11) |
 | kernel (sm8250) | [kernel/sm8250/PATCHES.md](kernel/sm8250/PATCHES.md) | Stock 7.2.10 + ROCKNIX `next` 6103571f67 (2026-10-11) |
+| kernel (sm8750) | [kernel/sm8750/PATCHES.md](kernel/sm8750/PATCHES.md) | Stock 7.2.10 + ROCKNIX `next` 6103571f67 (2026-10-11) |
 | gamescope | [packages/soc/gamescope/PATCHES.md](packages/soc/gamescope/PATCHES.md) | Valve `3.16.31` (f6916aa, 2026-09-27) |
 | mesa | [packages/soc/mesa/PATCHES.md](packages/soc/mesa/PATCHES.md) | 26.3.1 tarball, epoch=2 |
 | pocknix-turnip-arm | [packages/soc/pocknix-turnip-arm/PATCHES.md](packages/soc/pocknix-turnip-arm/PATCHES.md) | One pinned Mesa main snapshot, named in the PKGBUILD |
@@ -29,6 +30,8 @@ is not taken, retired numbers); files ported from another project record theirs 
 | alsa-ucm, speaker DSP profiles, InputPlumber maps, gamescope panel profiles (sm8250) | [devices/sm8250/packages/pocknix-bsp-sm8250/README.provenance](devices/sm8250/packages/pocknix-bsp-sm8250/README.provenance) |
 | alsa-ucm, speaker DSP profile, InputPlumber maps, gamescope panel profiles (sm8550) | [devices/sm8550/packages/pocknix-bsp-sm8550/README.provenance](devices/sm8550/packages/pocknix-bsp-sm8550/README.provenance) |
 | firmware (sm8550) | [devices/sm8550/packages/pocknix-firmware-sm8550/README.provenance](devices/sm8550/packages/pocknix-firmware-sm8550/README.provenance) |
+| alsa-ucm, InputPlumber maps (sm8750) | [devices/sm8750/packages/pocknix-bsp-sm8750/README.provenance](devices/sm8750/packages/pocknix-bsp-sm8750/README.provenance) |
+| firmware (sm8750) | [devices/sm8750/packages/pocknix-firmware-sm8750/README.provenance](devices/sm8750/packages/pocknix-firmware-sm8750/README.provenance) |
 | format-device.sh | [packages/shared/pocknix-sdcard-automount/README.provenance](packages/shared/pocknix-sdcard-automount/README.provenance) |
 | GPcal calibration maths | [packages/shared/pocknix-gamepad-calibration/README.provenance](packages/shared/pocknix-gamepad-calibration/README.provenance) |
 | OpenABL kit (every chip) | [packages/shared/pocknix-openabl/README.provenance](packages/shared/pocknix-openabl/README.provenance) |

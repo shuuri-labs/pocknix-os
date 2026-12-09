@@ -37,7 +37,7 @@
 | AYN Odin 2 Portal | SM8550 | ✅ Supported |
 | AYN Odin 2 Mini | SM8550 | ✅ Supported |
 | AYN Thor | SM8550 | 🧪 Beta |
-| AYN Odin 3 | SM8750 | 🚧 In progress |
+| AYN Odin 3 | SM8750 | 🧪 Beta |
 
 ## Get started
 

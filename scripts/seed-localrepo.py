@@ -14,6 +14,7 @@ import io
 import re
 import sys
 import tarfile
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -23,6 +24,17 @@ def fetch(url):
     req = urllib.request.Request(url, headers={"User-Agent": "pocknix-ci"})
     with urllib.request.urlopen(req, timeout=120) as r:
         return r.read()
+
+
+def fetch_db(url):
+    # a SoC never published yet has no db: everything it builds against is shared or base
+    try:
+        return read_db(fetch(url))
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            print(f"no live db at {url}: seeding from shared only")
+            return {}
+        raise
 
 
 def read_db(raw):
@@ -60,7 +72,7 @@ def main():
 
     repos = {
         "shared": read_db(fetch(f"{a.repo_url}/shared/pocknix-shared.db")),
-        a.soc: read_db(fetch(f"{a.repo_url}/{a.soc}/pocknix.db")),
+        a.soc: fetch_db(f"{a.repo_url}/{a.soc}/pocknix.db"),
     }
     skip, seen, todo = set(a.skip.split()), set(), [bare(d) for d in a.deps]
     while todo:
