@@ -68,18 +68,31 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   armada 0519.
 - **1099** smp2p resets its inbound state only after a remote restart, so the ADSP ready and
   handover bits are no longer replayed on every notification. Source: armada 0569.
+- **1147** `dwc3-qcom-legacy` no longer re-enables its clocks and 2.5 GB/s sleep-set DDR vote on
+  system resume when it was already runtime-suspended. Applies: legacy dwc3-qcom glue (sm8250);
+  inert on sm8550's flattened dwc3-qcom. Source: ours.
 
 ### Audio across sleep
 
 - **1101-1106** The LPASS WSA, VA, TX and RX macros hand their clocks to the PM clock framework,
   so a runtime suspend drops their votes. Source: Ajay Kumar Nandam's series, queued for 7.3, via
   armada 0557-0562. Drop: at a 7.3 base.
-- **1107** The LPASS macros runtime-suspend across system sleep, so their clock votes no longer
-  keep the ADSP out of island in s2idle. Needs: 1101-1106. Source: armada 0563.
+- **1140-1144** The LPASS RX, TX, VA and WSA macros prepare/unprepare their clocks directly in
+  runtime PM and force runtime suspend across system sleep, dropping the `PM_CLK` dependency (which
+  never called `clk_unprepare()`, leaving ADSP LPASS core votes held on SM8250). Needs: 1101-1106.
+  Source: Ajay Kumar Nandam's LKML v1 series "ASoC: codecs: lpass-macro: manage clocks in runtime
+  PM", 2026-09-28, verbatim. Trap: they rewrite what 1101-1106 add, so dropping 1101-1106 at a
+  7.3 base means rebasing these in the same change. Drop: at a kernel base that carries them.
+- **1145** `q6afe` LPASS core HW clock vote responses no longer lose the returned `client_handle`,
+  fixing `-EINVAL` / error 1 on every unvote. Applies: q6afe boards (sm8250); inert on sm8550,
+  which votes through q6prm. Source: mainline commit `f3c7bee984aa` (Val Packett), verbatim.
+  Drop: at a kernel base that carries it.
+- **1146** `q6afe_unvote_lpass_core_hw()` waits for the APR devote response instead of leaving
+  `0x100f6` logged as an unknown command. Applies: as 1145. Needs: 1145. Source: ours.
 - **1108** SoundWire masters that support clock stop runtime-suspend across system sleep; a bus
   without it (the sm8250 WSA881x speaker bus) is left alone so the speakers play after wake.
-  Trap: sm8250's 99-wcd938x-nosleep.rules pins the headphone codec active, and its master is
-  still force-suspended; check jack detection after wake. Source: armada 0564 (with PR #759).
+  sm8250 `99-wcd938x-nosleep.rules` keep jack detection active while awake, sm8250 1150 lets
+  the LPASS pinctrl clocks suspend during sleep. Source: armada 0564 (with PR #759).
 - **1109** A SoundWire slave that never finishes the clock-stop handshake (the PMIC haptics port
   0217:f002) is skipped, so it no longer stalls the bus on wake (heard as a speaker pop).
   Needs: 1108 to matter. Source: armada 0570.
@@ -192,4 +205,4 @@ None.
 
 ## Retired numbers
 
-None.
+- **1107** Superseded by upstream LPASS macro runtime PM clock handling.
