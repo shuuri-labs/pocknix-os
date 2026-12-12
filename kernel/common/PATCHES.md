@@ -66,6 +66,8 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   role for a partner without USB data, so the USB power island can drop. Applies: pmic_glink UCSI
   boards (sm8550); sm8250 runs qcom-pmic-typec. Source: Anze, via ROCKNIX SM8750 0509 and
   armada 0519.
+- **1153** USB devices attached in host mode work across sleep: reinitialize xHCI on resume.
+  Applies: sm8550 sm8750 hosts without USB wakeup. Source: ours; goes upstream (`usb: dwc3`).
 - **1099** smp2p resets its inbound state only after a remote restart, so the ADSP ready and
   handover bits are no longer replayed on every notification. Source: armada 0569.
 

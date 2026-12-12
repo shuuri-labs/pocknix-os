@@ -1,0 +1,105 @@
+From: Ondřej Herman <herman.ondrej2@gmail.com>
+Subject: [PATCH] usb: dwc3: host: propagate per-cycle host power loss to xHCI
+
+Without wakeup, a DWC3 host takes the full exit path in system suspend:
+dwc3_core_exit() powers off the PHYs, and the glue typically gates the
+controller clocks and lets its power domain turn off. xhci_plat_resume()
+still asks xhci_resume() to restore the saved xHCI state. On SM8550 that
+restore fails with a Host System Error or a 10 s stop-endpoint timeout,
+after which the HC is declared dead.
+
+Let a glue mark controllers that lose xHCI context on the full exit.
+Record the loss only when that exit actually ran in system suspend, and
+report it from the xHCI resume quirk as priv->power_lost, so the
+controller is reinitialized and attached devices reset-resume. Hosts that
+keep running for wakeup, and suspends aborted before the DWC3 parent
+suspended, keep the normal restore.
+
+Opt in qcom,sm8550-dwc3 and qcom,sm8750-dwc3. Other DWC3 platforms are
+not opted in: a full reinitialization does not imply lost xHCI context
+on every SoC.
+
+Signed-off-by: Ondřej Herman <herman.ondrej2@gmail.com>
+---
+--- a/drivers/usb/dwc3/core.h	2026-10-11 15:27:50.000000000 +0200
++++ b/drivers/usb/dwc3/core.h	2026-12-11 00:26:40.763677235 +0100
+@@ -1134,6 +1134,10 @@
+  * @usb2_gadget_lpm_disable: set to disable usb2 lpm for gadget
+  * @needs_full_reinit: set to indicate the core may lose power and need full
+  *			initialization during system pm
++ * @host_loses_context_on_exit: set by the glue if xHCI context is lost when
++ *			the host takes the full exit path in system suspend
++ * @host_power_lost: set when that exit ran in this system suspend, so xHCI
++ *			reinitializes on the matching resume
+  * @disable_scramble_quirk: set if we enable the disable scramble quirk
+  * @u2exit_lfps_quirk: set if we enable u2exit lfps quirk
+  * @u2ss_inp3_quirk: set if we enable P3 OK for U2/SS Inactive quirk
+@@ -1398,6 +1402,8 @@
+ 	unsigned		usb2_lpm_disable:1;
+ 	unsigned		usb2_gadget_lpm_disable:1;
+ 	unsigned		needs_full_reinit:1;
++	unsigned		host_loses_context_on_exit:1;
++	unsigned		host_power_lost:1;
+ 
+ 	unsigned		disable_scramble_quirk:1;
+ 	unsigned		u2exit_lfps_quirk:1;
+--- a/drivers/usb/dwc3/core.c	2026-10-11 15:27:50.000000000 +0200
++++ b/drivers/usb/dwc3/core.c	2026-12-11 00:18:09.444110392 +0100
+@@ -2498,9 +2498,11 @@
+ 		dwc3_core_exit(dwc);
+ 		break;
+ 	case DWC3_GCTL_PRTCAP_HOST:
++		dwc->host_power_lost = false;
+ 		if (!PMSG_IS_AUTO(msg) &&
+ 		    (!device_may_wakeup(dwc->dev) || dwc->needs_full_reinit)) {
+ 			dwc3_core_exit(dwc);
++			dwc->host_power_lost = dwc->host_loses_context_on_exit;
+ 			break;
+ 		}
+ 
+--- a/drivers/usb/dwc3/host.c	2026-10-11 15:27:50.000000000 +0200
++++ b/drivers/usb/dwc3/host.c	2026-12-11 00:18:09.500112066 +0100
+@@ -13,9 +13,7 @@
+ #include <linux/usb.h>
+ #include <linux/usb/hcd.h>
+ 
+-#include "../host/xhci-port.h"
+-#include "../host/xhci-ext-caps.h"
+-#include "../host/xhci-caps.h"
++#include "../host/xhci.h"
+ #include "../host/xhci-plat.h"
+ #include "core.h"
+ 
+@@ -77,8 +75,20 @@
+ 	dwc3_enable_susphy(dwc, true);
+ }
+ 
++static int dwc3_xhci_plat_resume_quirk(struct usb_hcd *hcd)
++{
++	struct xhci_plat_priv *priv = hcd_to_xhci_priv(hcd);
++	struct dwc3 *dwc = dev_get_drvdata(hcd->self.controller->parent);
++
++	priv->power_lost = dwc->host_power_lost;
++	dwc->host_power_lost = false;
++
++	return 0;
++}
++
+ static const struct xhci_plat_priv dwc3_xhci_plat_quirk = {
+ 	.plat_start = dwc3_xhci_plat_start,
++	.resume_quirk = dwc3_xhci_plat_resume_quirk,
+ };
+ 
+ static void dwc3_host_fill_xhci_irq_res(struct dwc3 *dwc,
+--- a/drivers/usb/dwc3/dwc3-qcom.c	2026-10-11 15:27:50.000000000 +0200
++++ b/drivers/usb/dwc3/dwc3-qcom.c	2026-12-11 00:18:09.569114128 +0100
+@@ -699,6 +699,9 @@
+ 	}
+ 
+ 	qcom->dwc.glue_ops = &dwc3_qcom_glue_ops;
++	qcom->dwc.host_loses_context_on_exit =
++		of_device_is_compatible(dev->of_node, "qcom,sm8550-dwc3") ||
++		of_device_is_compatible(dev->of_node, "qcom,sm8750-dwc3");
+ 
+ 	qcom->dwc.dev = dev;
+ 	probe_data.dwc = &qcom->dwc;
