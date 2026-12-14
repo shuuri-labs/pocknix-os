@@ -3,8 +3,8 @@
 # expire, so the AppImage is fetched from our mirror (provenance in README.provenance). Bump =
 # a newer main commit's cemu-appimage-arm, mirrored, with pkgver <last release>.<commit date>.<short sha>.
 pkgname=cemu
-_sha=3b10316
-pkgver=2.6.20261104.${_sha}
+_sha=fa7a265
+pkgver=2.6.20261205.${_sha}
 pkgrel=1
 pkgdesc="Cemu — Wii U emulator, upstream aarch64 AppImage with the ARM64 recompiler (vendored)"
 arch=('aarch64')
@@ -15,7 +15,7 @@ options=('!strip')   # AppImage = ELF runtime + squashfs payload; strip would co
 _asset=Cemu-${_sha}-aarch64.AppImage
 source=("https://pocknix.shuuri.net/mirror/${_asset}"
         'Cemu.desktop')
-sha512sums=('612a4236c370c2b09744b678c241bc3aefc280b0d1dbba28ccf6b682315855244fa7b5a8881e70207ddafc0b0e6c7a485f0dddd6c2e37c27ca68479c4d682283'
+sha512sums=('07752eb305d65b351bea481ef985247560e19c21631cef2369479d94fb17931fc39c98a3be6cd3ed966c383d93b77f470b8d9669482ad5f4995c47683fec0850'
             'SKIP')
 noextract=("${_asset}")
 
