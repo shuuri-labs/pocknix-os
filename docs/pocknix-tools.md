@@ -68,7 +68,7 @@ How snapshots work, and what to do when the device won't boot at all:
   own server. The switch turns the connection on and off; **Sign out** forgets the account.
 - **WireGuard** (install it from the Pocknix Store, under Network): **Import .conf** adds a
   tunnel from your VPN provider or your own server. A new tunnel is added switched off and never
-  connects on its own: switch it on here when you want it.
+  connects on its own: switch it on here when you want it. **Remove** next to a tunnel deletes it.
 
 In game mode, the on-screen keyboard for a password or server address is **STEAM + X**.
 
