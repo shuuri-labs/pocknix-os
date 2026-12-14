@@ -3,13 +3,13 @@
 # entirely dead controls. The WHOLE set is vendored so Bluetooth pads work untouched too.
 pkgname=retroarch-autoconfig-pocknix
 pkgver=0.1.0
-pkgrel=4
+pkgrel=5
 pkgdesc="libretro joypad autoconfig profiles (udev) — controller bindings for RetroArch"
 arch=('any')
 url="https://github.com/libretro/retroarch-joypad-autoconfig"
 license=('MIT')
 depends=()
-_commit=86207989e43a636ee3746d190e73f25c23dc7b81
+_commit=e1efd36239320dd41c4d6834df2479411bea1f66
 source=("autoconfig-${_commit}.tar.gz::https://github.com/libretro/retroarch-joypad-autoconfig/archive/${_commit}.tar.gz")
 sha256sums=('SKIP')
 
