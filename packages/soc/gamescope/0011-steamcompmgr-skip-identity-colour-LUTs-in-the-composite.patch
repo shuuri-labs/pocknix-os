@@ -33,10 +33,10 @@ convars (default on) restore the old paths for A/B.
  7 files changed, 98 insertions(+), 6 deletions(-)
 
 diff --git a/src/Backends/DRMBackend.cpp b/src/Backends/DRMBackend.cpp
-index 1eaea8c..099c1fd 100644
+index 0c4c39f8..e5d9e7b7 100644
 --- a/src/Backends/DRMBackend.cpp
 +++ b/src/Backends/DRMBackend.cpp
-@@ -4384,6 +4384,11 @@ namespace gamescope
+@@ -4435,6 +4435,11 @@ namespace gamescope
  			return drm_supports_color_mgmt( &g_DRM );
  		}
  
@@ -49,7 +49,7 @@ index 1eaea8c..099c1fd 100644
  		{
  			drm_t *drm = &g_DRM;
 diff --git a/src/Backends/DeferredBackend.h b/src/Backends/DeferredBackend.h
-index 7f76122..07d3543 100644
+index 58c1324b..3f3895ed 100644
 --- a/src/Backends/DeferredBackend.h
 +++ b/src/Backends/DeferredBackend.h
 @@ -210,6 +210,11 @@ namespace gamescope
@@ -65,10 +65,10 @@ index 7f76122..07d3543 100644
  		{
              {
 diff --git a/src/backend.h b/src/backend.h
-index bd57c42..aa869e6 100644
+index ed1e30b3..e5cc4b8e 100644
 --- a/src/backend.h
 +++ b/src/backend.h
-@@ -360,6 +360,9 @@ namespace gamescope
+@@ -362,6 +362,9 @@ namespace gamescope
          virtual IBackendConnector *GetConnector( GamescopeScreenType eScreenType ) = 0;
  
          virtual bool SupportsPlaneHardwareCursor() const = 0;
@@ -79,10 +79,10 @@ index bd57c42..aa869e6 100644
  
          virtual bool UsesVulkanSwapchain() const = 0;
 diff --git a/src/color_helpers.cpp b/src/color_helpers.cpp
-index 64430a5..752efaa 100644
+index f59c2190..550f240d 100644
 --- a/src/color_helpers.cpp
 +++ b/src/color_helpers.cpp
-@@ -736,10 +736,13 @@ void calcColorTransform( lut1d_t * pShaper, int nLutSize1d,
+@@ -742,10 +742,13 @@ void calcColorTransform( lut1d_t * pShaper, int nLutSize1d,
  
          // Calculate the virtual white point adaptation
          glm::mat3x3 whitePointDestAdaptation = glm::mat3x3( 1.f ); // identity
@@ -99,7 +99,7 @@ index 64430a5..752efaa 100644
              glm::mat3x3 virtualWhiteXYZFromPhysicalWhiteXYZ = chromatic_adaptation_matrix(
                   xy_to_xyz( dest.white ), xy_to_xyz( destVirtualWhite ), eMethod );
              whitePointDestAdaptation = dest_from_xyz * virtualWhiteXYZFromPhysicalWhiteXYZ * xyz_from_dest;
-@@ -828,6 +831,41 @@ void calcColorTransform( lut1d_t * pShaper, int nLutSize1d,
+@@ -837,6 +840,41 @@ void calcColorTransform( lut1d_t * pShaper, int nLutSize1d,
      }
  }
  
@@ -142,10 +142,10 @@ index 64430a5..752efaa 100644
  {
      // Use red as a sentinal for a wide-gamut display
 diff --git a/src/color_helpers.h b/src/color_helpers.h
-index cefa74e..5e7e558 100644
+index e3c421ff..c48bfa14 100644
 --- a/src/color_helpers.h
 +++ b/src/color_helpers.h
-@@ -382,6 +382,11 @@ void calcColorTransform( lut1d_t * pShaper, int nLutSize1d,
+@@ -386,6 +386,11 @@ void calcColorTransform( lut1d_t * pShaper, int nLutSize1d,
  	const colormapping_t & mapping, const nightmode_t & nightmode, const tonemapping_t & tonemapping,                   \
  	const lut3d_t * pLook, float flGain )
  
@@ -158,10 +158,10 @@ index cefa74e..5e7e558 100644
  // Note: the output colorimetry will use the native display's white point
  // Only the color gamut will change
 diff --git a/src/rendervulkan.hpp b/src/rendervulkan.hpp
-index fa519db..673abbc 100644
+index 13df0dc0..8ac81246 100644
 --- a/src/rendervulkan.hpp
 +++ b/src/rendervulkan.hpp
-@@ -540,6 +540,9 @@ struct gamescope_color_mgmt_luts
+@@ -551,6 +551,9 @@ struct gamescope_color_mgmt_luts
  {
  	bool bHasLut3D = false;
  	bool bHasLut1D = false;
@@ -171,7 +171,7 @@ index fa519db..673abbc 100644
  	uint16_t lut3d[s_nLutEdgeSize3d*s_nLutEdgeSize3d*s_nLutEdgeSize3d*4];
  	uint16_t lut1d[s_nLutSize1d*4];
  
-@@ -555,6 +558,7 @@ struct gamescope_color_mgmt_luts
+@@ -566,6 +569,7 @@ struct gamescope_color_mgmt_luts
  	{
  		bHasLut1D = false;
  		bHasLut3D = false;
@@ -179,7 +179,7 @@ index fa519db..673abbc 100644
  		vk_lut1d = nullptr;
  		vk_lut3d = nullptr;
  	}
-@@ -563,6 +567,7 @@ struct gamescope_color_mgmt_luts
+@@ -574,6 +578,7 @@ struct gamescope_color_mgmt_luts
  	{
  		bHasLut1D = false;
  		bHasLut3D = false;
@@ -188,10 +188,10 @@ index fa519db..673abbc 100644
  };
  
 diff --git a/src/steamcompmgr.cpp b/src/steamcompmgr.cpp
-index 5179700..48a1b09 100644
+index 80082e9d..b8da3995 100644
 --- a/src/steamcompmgr.cpp
 +++ b/src/steamcompmgr.cpp
-@@ -327,6 +327,18 @@ static const gamescope_color_mgmt_t k_ScreenshotColorMgmtHDR =
+@@ -335,6 +335,18 @@ static const gamescope_color_mgmt_t k_ScreenshotColorMgmtHDR =
  //#define COLOR_MGMT_MICROBENCH
  // sudo cpupower frequency-set --governor performance
  
@@ -210,7 +210,7 @@ index 5179700..48a1b09 100644
  static void
  create_color_mgmt_luts(const gamescope_color_mgmt_t& newColorMgmt, gamescope_color_mgmt_luts outColorMgmtLuts[ EOTF_Count ])
  {
-@@ -346,6 +358,7 @@ create_color_mgmt_luts(const gamescope_color_mgmt_t& newColorMgmt, gamescope_col
+@@ -354,6 +366,7 @@ create_color_mgmt_luts(const gamescope_color_mgmt_t& newColorMgmt, gamescope_col
  		{
  			memcpy(g_ColorMgmtLuts[nInputEOTF].lut1d, g_ColorMgmtLutsOverride[nInputEOTF].lut1d, sizeof(g_ColorMgmtLutsOverride[nInputEOTF].lut1d));
  			memcpy(g_ColorMgmtLuts[nInputEOTF].lut3d, g_ColorMgmtLutsOverride[nInputEOTF].lut3d, sizeof(g_ColorMgmtLutsOverride[nInputEOTF].lut3d));
@@ -218,7 +218,7 @@ index 5179700..48a1b09 100644
  		}
  		else
  		{
-@@ -379,7 +392,11 @@ create_color_mgmt_luts(const gamescope_color_mgmt_t& newColorMgmt, gamescope_col
+@@ -387,7 +400,11 @@ create_color_mgmt_luts(const gamescope_color_mgmt_t& newColorMgmt, gamescope_col
  				// The final display colorimetry is used to build the output mapping, as we want a gamut-aware handling
  				// for sdrGamutWideness indepdendent of the output encoding (for SDR data), and when mapping SDR -> PQ output
  				// we only want to utilize a portion of the gamut the actual display can reproduce
@@ -231,7 +231,7 @@ index 5179700..48a1b09 100644
  			}
  			else if ( inputEOTF == EOTF_PQ )
  			{
-@@ -435,6 +452,13 @@ create_color_mgmt_luts(const gamescope_color_mgmt_t& newColorMgmt, gamescope_col
+@@ -444,6 +461,13 @@ create_color_mgmt_luts(const gamescope_color_mgmt_t& newColorMgmt, gamescope_col
  				newColorMgmt.outputVirtualWhite, newColorMgmt.chromaticAdaptationMode,
  				colorMapping, newColorMgmt.nightmode, tonemapping, pLook, flGain );
  
@@ -245,7 +245,7 @@ index 5179700..48a1b09 100644
  			// Create quantized output luts
  			for ( size_t i=0, end = g_tmpLut1d.dataR.size(); i<end; ++i )
  			{
-@@ -612,8 +636,13 @@ update_color_mgmt()
+@@ -621,8 +645,13 @@ update_color_mgmt()
  	struct timespec t0, t1;
  #else
  	// check if any part of our color mgmt stack is dirty
@@ -260,7 +260,7 @@ index 5179700..48a1b09 100644
  #endif
  
  #ifdef COLOR_MGMT_MICROBENCH
-@@ -3503,7 +3532,9 @@ paint_all( global_focus_t *pFocus, bool async )
+@@ -3641,7 +3670,9 @@ paint_all( global_focus_t *pFocus, bool async, bool bRepeatFrame )
  
  	for (uint32_t i = 0; i < EOTF_Count; i++)
  	{

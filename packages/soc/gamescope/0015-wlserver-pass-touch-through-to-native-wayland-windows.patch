@@ -12,11 +12,14 @@ windows keep the mode Steam sets. A touch keeps its mode until it ends,
 so a focus change in the middle does not split it between the two.
 
 ---
+ src/wlserver.cpp | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
 diff --git a/src/wlserver.cpp b/src/wlserver.cpp
-index 18f9e70..ecb8616 100644
+index 0a1fc7c2..2fb3a9d2 100644
 --- a/src/wlserver.cpp
 +++ b/src/wlserver.cpp
-@@ -3260,7 +3260,9 @@ void wlserver_touchmotion( double x, double y, int touch_id, uint32_t time, bool
+@@ -3835,7 +3835,9 @@ void wlserver_touchmotion( double x, double y, int touch_id, uint32_t time, bool
  		trackpad_dx = tx - wlserver.mouse_surface_cursorx;
  		trackpad_dy = ty - wlserver.mouse_surface_cursory;
  
@@ -27,7 +30,7 @@ index 18f9e70..ecb8616 100644
  
  		if ( eMode == gamescope::TouchClickModes::Passthrough )
  		{
-@@ -3313,6 +3315,11 @@ void wlserver_touchdown( double x, double y, int touch_id, uint32_t time, gamesc
+@@ -3888,6 +3890,11 @@ void wlserver_touchdown( double x, double y, int touch_id, uint32_t time, gamesc
  
  		gamescope::TouchClickMode eMode = GetBackend()->GetTouchClickMode();
  

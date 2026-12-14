@@ -14,10 +14,10 @@ profiles can identify EDID-less panels.
  4 files changed, 48 insertions(+), 9 deletions(-)
 
 diff --git a/src/Backends/DRMBackend.cpp b/src/Backends/DRMBackend.cpp
-index a1bd2c9..cc9cfc8 100644
+index b2f28df8..4d8a3dde 100644
 --- a/src/Backends/DRMBackend.cpp
 +++ b/src/Backends/DRMBackend.cpp
-@@ -2664,7 +2664,19 @@ namespace gamescope
+@@ -2707,7 +2707,19 @@ namespace gamescope
  		{
  			CScriptScopedLock script;
  
@@ -38,7 +38,7 @@ index a1bd2c9..cc9cfc8 100644
  			if ( oKnownDisplay )
  			{
  				sol::table tTable = oKnownDisplay->second;
-@@ -2763,9 +2775,11 @@ namespace gamescope
+@@ -2806,9 +2818,11 @@ namespace gamescope
  					bHasKnownHDRInfo = true;
  				}
  			}
@@ -53,7 +53,7 @@ index a1bd2c9..cc9cfc8 100644
  				{
  					const drmModeModeInfo *pPreferredMode = find_mode( m_pConnector.get(), 0, 0, 0 );
 diff --git a/src/Script/Script.cpp b/src/Script/Script.cpp
-index 9833339..fae5bfa 100644
+index 98333390..fae5bfa1 100644
 --- a/src/Script/Script.cpp
 +++ b/src/Script/Script.cpp
 @@ -243,16 +243,20 @@ namespace gamescope
@@ -83,7 +83,7 @@ index 9833339..fae5bfa 100644
          for ( auto iter : KnownDisplays )
          {
 diff --git a/src/Script/Script.h b/src/Script/Script.h
-index 1e5a5ff..4f3390d 100644
+index 1e5a5ff0..4f3390db 100644
 --- a/src/Script/Script.h
 +++ b/src/Script/Script.h
 @@ -2,7 +2,9 @@
@@ -129,7 +129,7 @@ index 1e5a5ff..4f3390d 100644
      };
  
 diff --git a/src/edid.cpp b/src/edid.cpp
-index fc44dde..1e0c51f 100644
+index fc44dde7..1e0c51f1 100644
 --- a/src/edid.cpp
 +++ b/src/edid.cpp
 @@ -225,6 +225,9 @@ namespace gamescope

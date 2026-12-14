@@ -13,10 +13,10 @@ gamut. Make the comparison inclusive.
  1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/src/color_helpers.cpp b/src/color_helpers.cpp
-index 752efaa..423f4a7 100644
+index 550f240d..b7745b95 100644
 --- a/src/color_helpers.cpp
 +++ b/src/color_helpers.cpp
-@@ -868,8 +868,8 @@ bool BIsIdentityLut( const lut1d_t & lut1d, const lut3d_t & lut3d, float flToler
+@@ -877,8 +877,8 @@ bool BIsIdentityLut( const lut1d_t & lut1d, const lut3d_t & lut3d, float flToler
  
  bool BIsWideGamut( const displaycolorimetry_t & nativeDisplayOutput )
  {

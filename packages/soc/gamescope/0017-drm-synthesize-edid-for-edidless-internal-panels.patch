@@ -15,10 +15,10 @@ preferred and unchanged; the synthetic EDID is never committed to KMS.
  3 files changed, 173 insertions(+), 12 deletions(-)
 
 diff --git a/src/Backends/DRMBackend.cpp b/src/Backends/DRMBackend.cpp
-index 6210e17..a1bd2c9 100644
+index 99db4b72..b2f28df8 100644
 --- a/src/Backends/DRMBackend.cpp
 +++ b/src/Backends/DRMBackend.cpp
-@@ -411,6 +411,7 @@ namespace gamescope
+@@ -412,6 +412,7 @@ namespace gamescope
  		const displaycolorimetry_t& GetDisplayColorimetry() const { return m_Mutable.DisplayColorimetry; }
  
  		std::span<const uint8_t> GetRawEDID() const override { return std::span<const uint8_t>{ m_Mutable.EdidData.begin(), m_Mutable.EdidData.end() }; }
@@ -26,7 +26,7 @@ index 6210e17..a1bd2c9 100644
  		bool HandleEdidChange()
  		{
  			bool bChanged = m_Mutable.bEdidChanged;
-@@ -532,7 +533,8 @@ namespace gamescope
+@@ -533,7 +534,8 @@ namespace gamescope
  			const char *pszMake = ""; // Not owned, no free. This is a pointer to pnp db or szMakePNP.
  			DRMModeGenerator fnDynamicModeGenerator;
  			std::vector<uint32_t> ValidDynamicRefreshRates{};
@@ -36,7 +36,7 @@ index 6210e17..a1bd2c9 100644
  			std::vector<BackendMode> BackendModes;
  			
  			displaycolorimetry_t DisplayColorimetry = displaycolorimetry_709;
-@@ -2562,20 +2564,54 @@ namespace gamescope
+@@ -2605,20 +2607,54 @@ namespace gamescope
  
  	void CDRMConnector::ParseEDID()
  	{
@@ -103,7 +103,7 @@ index 6210e17..a1bd2c9 100644
  		di_info *pInfo = di_info_parse_edid( m_Mutable.EdidData.data(), m_Mutable.EdidData.size() );
  		if ( !pInfo )
 diff --git a/src/edid.cpp b/src/edid.cpp
-index 45c83cf..fc44dde 100644
+index 45c83cf6..fc44dde7 100644
 --- a/src/edid.cpp
 +++ b/src/edid.cpp
 @@ -4,8 +4,10 @@
@@ -228,7 +228,7 @@ index 45c83cf..fc44dde 100644
 +    }
  }
 diff --git a/src/edid.h b/src/edid.h
-index 137350c..397a089 100644
+index 137350ca..397a089d 100644
 --- a/src/edid.h
 +++ b/src/edid.h
 @@ -9,9 +9,27 @@ namespace gamescope

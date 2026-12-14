@@ -9,10 +9,10 @@ Subject: [PATCH 2/4] DRMBackend: Add GAMESCOPE_FAKE_OUTPUT_MM env to set
  1 file changed, 28 insertions(+), 2 deletions(-)
 
 diff --git a/src/Backends/DRMBackend.cpp b/src/Backends/DRMBackend.cpp
-index 9aaab7b3..1eaea8c4 100644
+index 63dc86f2..0c4c39f8 100644
 --- a/src/Backends/DRMBackend.cpp
 +++ b/src/Backends/DRMBackend.cpp
-@@ -1281,6 +1281,26 @@ namespace gamescope
+@@ -1307,6 +1307,26 @@ namespace gamescope
  
  static gamescope::CDRMHeadlessConnector s_HeadlessConnector;
  
@@ -39,7 +39,7 @@ index 9aaab7b3..1eaea8c4 100644
  static GamescopeBroadcastRGBMode_t s_ExternalBroadcastRGBMode = GAMESCOPE_BROADCAST_RGB_MODE_AUTOMATIC;
  
  static bool setup_best_connector(struct drm_t *drm, bool force, bool initial)
-@@ -1333,9 +1353,13 @@ static bool setup_best_connector(struct drm_t *drm, bool force, bool initial)
+@@ -1359,9 +1379,13 @@ static bool setup_best_connector(struct drm_t *drm, bool force, bool initial)
  		drm_unset_mode(drm, force);
  		s_HeadlessConnector.RebuildModes();
  
@@ -53,7 +53,7 @@ index 9aaab7b3..1eaea8c4 100644
  		};
  		wlserver_lock();
  		wlserver_set_output_info(&wlserver_output_info);
-@@ -1392,10 +1416,12 @@ static bool setup_best_connector(struct drm_t *drm, bool force, bool initial)
+@@ -1418,10 +1442,12 @@ static bool setup_best_connector(struct drm_t *drm, bool force, bool initial)
  	// Don't allow rollback of mode_id after connector change
  	drm->current.mode_id = drm->pending.mode_id;
  

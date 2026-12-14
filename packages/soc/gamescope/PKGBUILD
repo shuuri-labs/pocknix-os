@@ -5,9 +5,9 @@
 # on every bump, hence commit date then sha — a bare sha is non-monotonic.
 pkgname=gamescope
 epoch=1
-pkgver=3.16.31.rocknix.20260927.f6916aa
-pkgrel=9
-_commit=f6916aacdecb4476f05746fef4dc49a650c28f05
+pkgver=3.17.1.rocknix.20261203.1058731
+pkgrel=1
+_commit=1058731efb46f634d3cec0b354aa2d40ad85b5df
 install=gamescope.install
 pkgdesc="SteamOS session compositing WM — patched (for msm handhelds)"
 arch=('aarch64')
@@ -26,11 +26,9 @@ makedepends=('git' 'meson' 'ninja' 'cmake' 'pkgconf' 'glslang' 'vulkan-headers'
              'xorg-xwayland' 'libdisplay-info' 'xcb-util-errors' 'xcb-util-renderutil'
              'xcb-util-image' 'xcb-util-keysyms')
 source=("gamescope::git+https://github.com/ValveSoftware/gamescope.git#commit=${_commit}"
-        '0001-WaylandBackend-wire-up-wl_touch-implementation.patch'
         '0004-DRMBackend-Add-GAMESCOPE_FAKE_OUTPUT_MM-env-to-set-c.patch'
         '0006-steamcompmgr-fix-gamepad-cursor-sprite-frozen-via-XTest.patch'
         '0009-steamcompmgr-run-SGSR-when-FSR-is-requested-on-SDR-content.patch'
-        '0010-steamcompmgr-elapsed-time-fps-limiter.patch'
         '0011-steamcompmgr-skip-identity-colour-LUTs-in-the-composite.patch'
         '0012-libliftoff-treat-enodev-as-no-fit.patch'
         '0013-libliftoff-give-planes-the-layer-zpos.patch'
@@ -41,17 +39,15 @@ source=("gamescope::git+https://github.com/ValveSoftware/gamescope.git#commit=${
         '0018-drm-support-known-display-profiles-for-edidless-panels.patch'
         '0019-color-p3-red-is-wide-gamut.patch')
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
-            'SKIP' 'SKIP' 'SKIP')
+            'SKIP')
 
 prepare() {
   cd gamescope
   git submodule update --init --recursive
   # Patch numbers are never reused; dropped ones are listed in PATCHES.md.
-  patch -p1 < "${srcdir}/0001-WaylandBackend-wire-up-wl_touch-implementation.patch"
   patch -p1 < "${srcdir}/0004-DRMBackend-Add-GAMESCOPE_FAKE_OUTPUT_MM-env-to-set-c.patch"
   patch -p1 < "${srcdir}/0006-steamcompmgr-fix-gamepad-cursor-sprite-frozen-via-XTest.patch"
   patch -p1 < "${srcdir}/0009-steamcompmgr-run-SGSR-when-FSR-is-requested-on-SDR-content.patch"
-  patch -p1 < "${srcdir}/0010-steamcompmgr-elapsed-time-fps-limiter.patch"
   patch -p1 < "${srcdir}/0011-steamcompmgr-skip-identity-colour-LUTs-in-the-composite.patch"
   patch -p1 < "${srcdir}/0012-libliftoff-treat-enodev-as-no-fit.patch"
   patch -p1 < "${srcdir}/0013-libliftoff-give-planes-the-layer-zpos.patch"
@@ -90,6 +86,7 @@ package() {
   cd gamescope
   meson install -C build --destdir "${pkgdir}"
 
-  # Vendored subprojects install dev files that their standalone packages own.
+  # Vendored subprojects install files that their standalone packages own.
   rm -rf "${pkgdir}/usr/include" "${pkgdir}/usr/lib/pkgconfig"
+  rm -f "${pkgdir}/usr/bin/di-edid-decode" "${pkgdir}/usr/lib/libdisplay-info.a"
 }
