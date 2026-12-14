@@ -11,6 +11,16 @@ mode, it is in the app menu.
 The store lists what the Pocknix package repository offers, so if it says there is nothing to
 show yet, run a system update first (**Pocknix Tools** → **System**).
 
+## Controls
+
+| Button | What it does |
+|---|---|
+| D-pad or left stick | Move between pages, controls and tiles |
+| Bottom face button (Steam's confirm) | Press the highlighted control. Hold it on a button that asks you to hold |
+| Right face button (Steam's back) | Back: closes a sheet, or goes from a page to the list of pages |
+
+The highlight shows while you use the buttons and hides when you touch the screen. The bar along the bottom shows what each button does where you are.
+
 ## Installing and removing
 
 The pages on the left are the sections: **Emulation**, **Compatibility**, **Network**,

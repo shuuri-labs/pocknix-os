@@ -8,6 +8,13 @@ QtObject {
     // where udisks mounts the user's cards
     readonly property string cards: "/run/media/" + home.split("/").pop()
 
+    // the cards' mount points, one per line, for cardPlaces(); fails when no card is in
+    readonly property var findCards: ["/usr/bin/find", cards, "-mindepth", "1", "-maxdepth", "1", "-type", "d"]
+    // FolderSheet places for the cards findCards printed
+    function cardPlaces(output) {
+        return output.split("\n").filter(l => l).sort().map(c => ({ label: qsTr("SD card %1").arg(c.split("/").pop()),
+            detail: "", path: c, icon: "media-flash-sd-mmc-symbolic", browse: true }))
+    }
     // A card path from its label, a home path as ~.
     function shortPath(path) {
         return path.startsWith(cards + "/") ? path.slice(cards.length + 1)

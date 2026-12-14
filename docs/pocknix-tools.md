@@ -21,6 +21,16 @@ Anything that takes a while shows its progress in a log. Updates, rollbacks and 
 steps keep running if you close Pocknix Tools (or Steam closes it); open it again to see where
 they are.
 
+## Controls
+
+| Button | What it does |
+|---|---|
+| D-pad or left stick | Move between pages, controls and tiles |
+| Bottom face button (Steam's confirm) | Press the highlighted control. Hold it on a button that asks you to hold |
+| Right face button (Steam's back) | Back: closes a sheet, or goes from a page to the list of pages |
+
+The highlight shows while you use the buttons and hides when you touch the screen. The bar along the bottom shows what each button does where you are.
+
 ## System
 
 The top row shows the Pocknix version and the package base: **Locked** (the tested Pocknix

@@ -19,7 +19,7 @@ QQC2.Popup {
 
     parent: QQC2.Overlay.overlay
     width: Math.min(parent ? parent.width - Theme.spacing * 4 : 0, Theme.unit * 28)
-    y: parent ? parent.height - height - Theme.spacing * 2 : 0
+    y: parent ? parent.height - Theme.hintBarHeight - height - Theme.spacing * 2 : 0
     modal: false
     dim: false
     focus: false
