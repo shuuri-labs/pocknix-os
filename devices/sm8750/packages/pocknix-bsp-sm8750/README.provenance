@@ -11,6 +11,9 @@ name, ayn-AYNOdin3-.conf), `next`; author credits kept in the files.
 
 Ours:
   - HiFi.conf: the Headphones ordering comment shortened
+  - HiFi.conf: the verb fixes HPHL/R at 20 and RX digital at 84 (0 dB) and Headphones has no
+    volume element (ROCKNIX names "HP Digital", which no driver creates): software volume, as
+    armada beb0363b does in its Odin 3 Headphones device
 
 Last synced: 2026-11-11.
 

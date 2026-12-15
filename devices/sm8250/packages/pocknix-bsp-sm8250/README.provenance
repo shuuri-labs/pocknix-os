@@ -13,6 +13,8 @@ their 0003).
 Ours:
   - the wsa881x stereo remap INLINED into RetroidPocket.conf (upstream file-conflict avoidance)
   - no PlaybackMixerElem on the Speaker device: PipeWire must not drive the PA as volume
+  - none on Headphones either: the HiFi verb fixes HPHL/R at 20 and RX digital at 84 (0 dB) and
+    PipeWire does software volume, as armada 216889c5 does on the Odin 2
   - the DisplayPort device in HiFi-RP.conf borrows the speaker's MultiMedia2: a separate DP PCM
     fails PipeWire's probe and drops the HiFi profile
   - the DP sink pinned to S16LE by wireplumber.conf.d/52-retroid-pocket-5-hdmi.conf: a 24-bit

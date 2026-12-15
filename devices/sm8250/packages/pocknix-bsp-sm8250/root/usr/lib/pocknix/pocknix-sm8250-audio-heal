@@ -14,8 +14,8 @@ card_up() { grep -q RetroidPocket /proc/asound/cards 2>/dev/null; }
 bound()   { [ -e "/sys/bus/platform/devices/$1/driver" ]; }
 reload()  { modprobe -r "$1" 2>/dev/null; modprobe "$1" 2>/dev/null; }
 
-# The one setter of the hardware mixer gains: nothing on Arch runs UCM BootSequence and the speaker
-# has no UCM volume element. -D hw:0 bypasses the UCM ctl remap (name lookups fail through it).
+# The one setter of the speaker and mic gains (BootSequence runs only with no saved mixer state).
+# -D hw:0 bypasses the UCM ctl remap (name lookups fail through it).
 apply_gains() {
   set_c() { amixer -D hw:0 cset "name=\"$1\"" "$2" >/dev/null 2>&1 || echo "audio-heal: cset '$1' failed" >&2; }
   # speakers: digital 0 dB (gain after the speaker limiter clips in the codec),
@@ -26,9 +26,6 @@ apply_gains() {
   set_c "SpkrRight PA Volume" 8
   set_c "SpkrLeft Smart Boost Level" "8.500 V"
   set_c "SpkrRight Smart Boost Level" "8.500 V"
-  # headphones: PipeWire moves HPH as their volume; -15 dB digital keeps 100 % clean
-  set_c "RX_RX0 Digital Volume" 69
-  set_c "RX_RX1 Digital Volume" 69
   # headset mic (UCM BootSequence value)
   set_c "ADC2 Volume" 10
 }
