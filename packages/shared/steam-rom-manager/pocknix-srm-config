@@ -40,7 +40,7 @@ ARTWORK = ("tall", "long", "hero", "logo", "icon")
 def parser(system: str, label: str, exts: str, roms: str) -> dict:
     glob = "|".join(f".{e}|.{e.upper()}" for e in exts.split())
     return {
-        "version": 29,
+        "version": 31,
         "parserId": f"pocknix-{system}",
         "parserType": "Glob",
         "configTitle": f"{label} (pocknix)",
@@ -70,6 +70,10 @@ def parser(system: str, label: str, exts: str, roms: str) -> dict:
         "overlayImages": {a: "" for a in ARTWORK},
         "steamInputEnabled": "1",
         "drmProtect": False,
+        "compatToolName": "",
+        "compatToolNameCustom": "",
+        "scriptWrapper": {"enabled": False, **{k: {"script": "", "delay": 0}
+                                               for k in ("preLaunch", "postLaunch", "postExit")}},
         "group": "",
         "disabled": False,
     }
