@@ -57,3 +57,29 @@ Ours:
   - no hdr table yet (SDR colorimetry only)
 
 Last synced: 2026-11-11.
+
+
+# IOMMU flush queue: usr/lib/udev/rules.d/60-pocknix-iommu-fq.rules
+
+Source: Valve deckard-steamos-customizations misc/rules.d/60-iommu-fq.rules (branch
+aw/wifi-powersave-default-on, 2026-12-01: WCN7850 + UFS lines).
+
+Ours:
+  - same two match lines; comment shortened
+  - RP6 measured (strict -> DMA-FQ, 3 runs each): Wi-Fi RX softirq 4.5% -> 3.1% of CPU at
+    the same ~45 MB/s, UFS direct read 1212 -> 1503 MB/s with irq 5.1% -> 1.4%
+
+Last synced: 2026-12-15.
+
+
+# WirePlumber: usr/share/wireplumber/wireplumber.conf.d/51-pocknix-sm8550.conf
+
+Source: Valve deckard-audio-config etc/wireplumber/wireplumber.conf.d/50-alsa-config.conf
+(main), the `api.acp.disable-pro-audio` line only.
+
+Ours:
+  - not taken: Valve's fixed S16LE/48k format, period 256, headroom 1024 and force-quantum 480,
+    and its default volumes (no xruns seen here to fix; the quantum would also fix our speaker DSP
+    chain's block size)
+
+Last synced: 2026-12-15.
