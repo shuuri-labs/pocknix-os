@@ -1,7 +1,5 @@
-import QtCore
 import QtQuick
 import QtQuick.Controls as QQC2
-import QtQuick.Dialogs
 import QtQuick.Layouts
 import Pocknix.Ui
 
@@ -184,13 +182,37 @@ TabPage {
                 page.app.notice(qsTr("Import failed"), error)
         }
     }
-    FileDialog {
+    // Cards and Downloads listed per tap, so a card put in while Tools is open shows; find fails
+    // on a missing start point but still prints the rest.
+    readonly property string downloads: Util.home + "/Downloads"
+    Job {
+        id: cardsJob
+        onFinished: {
+            const lines = output.split("\n")
+            picker.places = (lines.includes(page.downloads)
+                    ? [{ label: qsTr("Downloads"), detail: "~/Downloads", path: page.downloads,
+                         icon: "folder-download-symbolic", browse: true }] : [])
+                .concat([{ label: qsTr("Internal storage"), detail: "~", path: Util.home,
+                           icon: "drive-harddisk-symbolic", browse: true }])
+                .concat(Util.cardPlaces(lines.filter(l => l !== page.downloads).join("\n")))
+            picker.open()
+        }
+    }
+    function removeTunnel(uuid, name, active) {
+        app.ask({
+            title: qsTr("Remove %1?").arg(name),
+            text: active ? qsTr("It disconnects now. To use it again, import its .conf file again.")
+                         : qsTr("To use it again, import its .conf file again."),
+            confirmText: qsTr("Remove"),
+            danger: true,
+            yes: () => quick(["/usr/bin/nmcli", "connection", "delete", "uuid", uuid])
+        })
+    }
+    FolderSheet {
         id: picker
         title: qsTr("Import a WireGuard tunnel")
-        nameFilters: [qsTr("WireGuard tunnels (*.conf)")]
-        currentFolder: StandardPaths.writableLocation(StandardPaths.DownloadLocation)
-        onAccepted: importJob.start(["/usr/lib/pocknix-tools/pocknix-wg-import",
-                                     decodeURIComponent(selectedFile.toString().replace(/^file:\/\//, ""))])
+        nameFilters: ["*.conf"]
+        onPicked: path => importJob.start(["/usr/lib/pocknix-tools/pocknix-wg-import", path])
     }
 
     Job {
@@ -207,6 +229,7 @@ TabPage {
     }
     Sheet {
         id: shareSheet
+        initialFocus: password
         onOpened: {
             password.text = ""
             password.forceActiveFocus()
@@ -239,6 +262,8 @@ TabPage {
                 echoMode: TextInput.Password
                 placeholderText: qsTr("deck's password")
                 onAccepted: shareSheet.go()
+
+                FocusRing {}
             }
             QQC2.Label {
                 visible: Host.gamescope
@@ -343,6 +368,8 @@ TabPage {
             id: ownServer
             text: qsTr("Use my own server (Headscale)")
             checked: page.customServer
+
+            FocusRing {}
         }
         QQC2.TextField {
             id: serverField
@@ -352,6 +379,8 @@ TabPage {
             placeholderText: "https://headscale.example.com"
             text: page.customServer ? page.tsServer : ""
             inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase
+
+            FocusRing {}
         }
         QQC2.Label {
             visible: ownServer.checked && Host.gamescope
@@ -428,6 +457,14 @@ TabPage {
             checked: modelData.active
             toggleEnabled: !quickJob.running
             onToggled: page.quick(["/usr/bin/nmcli", "connection", checked ? "down" : "up", "uuid", modelData.uuid])
+
+            Button {
+                text: qsTr("Remove")
+                kind: Button.Danger
+                enabled: !quickJob.running
+                // values passed now: a refresh while the sheet is open rebuilds this row
+                onClicked: page.removeTunnel(modelData.uuid, modelData.name, modelData.active)
+            }
         }
     }
     ActionRow {
@@ -437,8 +474,9 @@ TabPage {
         busy: importJob.running
         Button {
             text: qsTr("Import .conf")
-            enabled: !importJob.running
-            onClicked: picker.open()
+            enabled: !importJob.running && !cardsJob.running
+            onClicked: cardsJob.start(["/usr/bin/find", page.downloads, Util.cards, "-maxdepth", "1", "-type", "d",
+                                       "(", "-path", page.downloads, "-o", "-path", Util.cards + "/*", ")", "-print"])
         }
     }
 }

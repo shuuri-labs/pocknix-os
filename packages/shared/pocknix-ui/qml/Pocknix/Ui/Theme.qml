@@ -20,6 +20,9 @@ QtObject {
     readonly property color warning: "#e9a23b"
     readonly property color negative: "#ec5f57"
     readonly property color negativeFill: "#c93a33"
+    // The pad/key focus ring: white stands out on every surface and on the accent and danger fills.
+    readonly property color focusRing: "#ffffff"
+    readonly property real focusRingWidth: 3
 
     readonly property real unit: Kirigami.Units.gridUnit
     readonly property real spacing: Kirigami.Units.largeSpacing
@@ -29,6 +32,7 @@ QtObject {
     readonly property real touchTarget: Math.max(48, unit * 2.75)
     readonly property real tileWidth: unit * 9
     readonly property real railWidth: unit * 5.5
+    readonly property real hintBarHeight: unit * 1.8
     readonly property real iconSize: Kirigami.Units.iconSizes.large
     readonly property real fontSize: Kirigami.Theme.defaultFont.pointSize
     readonly property real titleFontSize: fontSize * 1.3

@@ -21,6 +21,7 @@ Sheet {
     }
 
     maxWidth: Theme.unit * 30
+    initialFocus: cancelText !== "" ? cancel : confirm
 
     contentItem: ColumnLayout {
         spacing: Theme.spacing
@@ -49,6 +50,7 @@ Sheet {
             spacing: Theme.spacing
 
             Button {
+                id: cancel
                 visible: sheet.cancelText !== ""
                 text: sheet.cancelText
                 onClicked: sheet.close()
@@ -56,6 +58,7 @@ Sheet {
             Button {
                 id: confirm
                 property real held: 0
+                readonly property bool holdToConfirm: sheet.hold
                 text: sheet.confirmText
                 kind: sheet.danger ? Button.Danger : Button.Primary
                 onClicked: if (!sheet.hold) sheet.accept()

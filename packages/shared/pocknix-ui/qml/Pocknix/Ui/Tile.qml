@@ -18,13 +18,16 @@ Rectangle {
     implicitHeight: column.implicitHeight + Theme.spacing * 2
     radius: Theme.radius
     color: tap.pressed ? Theme.surfaceHigh : Theme.surface
-    border.width: activeFocus ? 2 : 1
-    border.color: activeFocus ? Theme.accent : Theme.border
+    border.width: 1
+    border.color: Theme.border
     activeFocusOnTab: true
     Accessible.name: title
     Accessible.description: checked ? qsTr("Installed") : ""
     Keys.onReturnPressed: clicked()
     Keys.onSpacePressed: clicked()
+    Keys.onSelectPressed: clicked()
+
+    FocusRing {}
 
     ColumnLayout {
         id: column

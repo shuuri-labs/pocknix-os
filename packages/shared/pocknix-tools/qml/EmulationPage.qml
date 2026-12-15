@@ -24,15 +24,13 @@ TabPage {
         romsWhere.start([romsInit, "--where"])
     }
     function pickRoms() {
-        cardsJob.start(["/usr/bin/find", Util.cards, "-mindepth", "1", "-maxdepth", "1", "-type", "d"])
+        cardsJob.start(Util.findCards)
     }
-    // Listed per tap, so a card put in while Tools is open shows; no cards = find fails, none listed.
-    function openPicker(cardPaths) {
+    // Cards listed per tap, so one put in while Tools is open shows.
+    function openPicker(cardOutput) {
         const def = Util.home + "/Emulation/ROMs"
         const p = [{ label: qsTr("Internal storage"), detail: "~", path: Util.home, icon: "drive-harddisk-symbolic", browse: true }]
-        for (const c of cardPaths.sort())
-            p.push({ label: qsTr("SD card %1").arg(c.split("/").pop()), detail: "",
-                     path: c, icon: "media-flash-sd-mmc-symbolic", browse: true })
+            .concat(Util.cardPlaces(cardOutput))
         if (romsDir !== def)
             p.push({ label: qsTr("Default folder"), detail: "~/Emulation/ROMs", path: def,
                      icon: "edit-undo-symbolic", browse: false })
@@ -44,7 +42,7 @@ TabPage {
 
     Job {
         id: cardsJob
-        onFinished: code => page.openPicker(code === 0 ? output.split("\n").filter(l => l) : [])
+        onFinished: code => page.openPicker(code === 0 ? output : "")
     }
 
     Job {
