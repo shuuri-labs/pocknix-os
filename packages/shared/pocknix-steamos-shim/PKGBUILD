@@ -1,9 +1,10 @@
 # pocknix-steamos-shim — stubs for the SteamOS update/branch/BIOS helpers the Deck UI
 # (-steamos3 -steamdeck) shells out to; without them the OOBE "required update" step dead-ends.
+# Also clears the image's first-run setup marker once setup is done (pocknix-oobe-marker).
 pkgname=pocknix-steamos-shim
 pkgver=0.1.0
 pkgrel=11
-pkgdesc="SteamOS update/branch/timezone/format/backlight helpers for the Steam Deck UI on a non-SteamOS base (until real OTA)"
+pkgdesc="SteamOS update/branch/timezone/format/backlight helpers and first-run setup marker cleanup for the Steam Deck UI on a non-SteamOS base (until real OTA)"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
 license=('GPL-2.0-or-later')
@@ -11,8 +12,10 @@ license=('GPL-2.0-or-later')
 depends=('pocknix-sdcard-automount' 'polkit')
 source=('steamos-update' 'steamos-select-branch' 'steamos-set-timezone'
         'steamos-format-device' 'steamos-format-sdcard' 'jupiter-biosupdate'
-        'steamos-priv-write' '50-pocknix-steamos.rules')
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+        'steamos-priv-write' '50-pocknix-steamos.rules'
+        'jupiter-initial-firmware-update'
+        'pocknix-oobe-marker' 'pocknix-oobe-marker.service')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   # Steam calls these helpers by their FULL /usr/bin/steamos-polkit-helpers/ path, not via PATH,
@@ -31,6 +34,14 @@ package() {
   install -Dm755 "${srcdir}/jupiter-biosupdate"    "${pkgdir}/usr/bin/steamos-polkit-helpers/jupiter-biosupdate"
   install -Dm755 "${srcdir}/jupiter-biosupdate"    "${pkgdir}/usr/bin/jupiter-biosupdate"
   install -Dm755 "${srcdir}/steamos-priv-write"    "${pkgdir}/usr/bin/steamos-polkit-helpers/steamos-priv-write"
+  install -Dm755 "${srcdir}/steamos-update"        "${pkgdir}/usr/bin/steamos-polkit-helpers/steamos-mandatory-update"
+  install -Dm755 "${srcdir}/steamos-update"        "${pkgdir}/usr/bin/steamos-mandatory-update"
+  install -Dm755 "${srcdir}/jupiter-initial-firmware-update" "${pkgdir}/usr/bin/steamos-polkit-helpers/jupiter-initial-firmware-update"
+  install -Dm755 "${srcdir}/jupiter-initial-firmware-update" "${pkgdir}/usr/bin/jupiter-initial-firmware-update"
+  # Enabled by build-sd-image.sh, which also creates the marker: installs that never had it skip it.
+  install -Dm755 "${srcdir}/pocknix-oobe-marker"   "${pkgdir}/usr/lib/pocknix/pocknix-oobe-marker"
+  install -Dm644 "${srcdir}/pocknix-oobe-marker.service" \
+    "${pkgdir}/usr/lib/systemd/system/pocknix-oobe-marker.service"
   install -Dm644 "${srcdir}/50-pocknix-steamos.rules" \
     "${pkgdir}/usr/share/polkit-1/rules.d/50-pocknix-steamos.rules"
   # Do NOT add a jupiter-dock-updater stub: its presence makes Steam believe a dock is attached

@@ -199,8 +199,8 @@ bootstrap_steam_seed() {
       umount "${root}/dev/shm" 2>/dev/null || true
       die "steam bake incomplete (no steamui.so / .installed) — the seed is broken. Re-run (POCKNIX_REBOOTSTRAP_STEAM=1 forces a clean rebake)."
     fi
-    # Strip per-session cruft and registry.vdf so first boot shows the OOBE (Wi-Fi is set there);
-    # pocknix-steamos-shim keeps its required-update step from dead-ending.
+    # Strip per-session cruft and registry.vdf: a recorded-complete setup there would make
+    # pocknix-oobe-marker clear the image's marker on first boot, skipping setup and its Wi-Fi step.
     chroot "${root}" bash -c "set -e; cd '${home}'
       rm -rf .local/share/Steam/logs .local/share/Steam/appcache/httpcache \
              .local/share/Steam/appcache/cefdata .local/share/Steam/config/htmlcache

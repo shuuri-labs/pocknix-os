@@ -3,6 +3,7 @@
 # the OOBE's required-update step dead-ends with "Updater apply error: 2".
 # Valve's exit convention, which real OTA must keep: 0 = update available / applied (Steam then
 # reboots), 7 = no update. apply must also return 7 or Steam reboots after the OOBE's update step.
+# Also installed as steamos-mandatory-update, which first-run setup calls (a missing helper = 127).
 set -u
 for arg in "$@"; do
   case "${arg}" in
