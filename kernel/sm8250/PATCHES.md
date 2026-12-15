@@ -70,6 +70,10 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   (Steam's plug icon, a fan floor running on battery in the next sleep): pmic-typec rereads CC and
   VBUS on resume, since its Type-C interrupts are not wake sources and an edge in s2idle is lost.
   Source: ours; goes upstream (usb typec).
+- **1153** USB-C PD and DisplayPort survive across docked suspend: `qcom_pmic_typec` logs
+  latched interrupts before unmask (`resume_noirq`) and delivers any PD message left in the
+  PD PHY receive buffer on `complete()` instead of leaving the buffer wedged (`-EBUSY`). Needs:
+  1120. Source: ours.
 
 ### Display and audio
 
@@ -77,6 +81,12 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   and controller index (both 0) before it starts port 0x6020, as Android's q6afe does. Without
   them the DSP copied front left to both channels. Source: ours, from Android's q6afe; goes
   upstream (ASoC).
+- **1092** USB-C DisplayPort docks work in both plug orientations: `qmp_v4_dp_aux_init()` writes
+  `QSERDES_DP_PHY_MODE` (`0x4c` reversed / `0x5c` normal) before the first AUX DPCD read instead
+  of waiting for `phy_configure()` at link training. Source: ours; goes upstream.
+- **1094** A docked DisplayPort monitor wakes from suspend and DPMS off without AUX timeouts:
+  `msm_dp` puts the sink in `D3` on a DRM-initiated disable, wakes it to `D0` before re-training,
+  and routes USB-C DisplayPort Attention VDMs (`IRQ_HPD`) to `EV_IRQ_HPD_INT`. Source: ours.
 - **1125** Night mode and Steam's colour sliders cost no GPU time, and vibrance applies: the DSPP
   inverse gamma (IGC v3.1) and 17^3 gamut (v4.2) are driven with plain register writes and exposed
   as a 256-entry `DEGAMMA_LUT` and `DPU_3D_LUT`, the CRTC contract gamescope 0016 drives. Trap:
