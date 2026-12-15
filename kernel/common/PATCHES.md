@@ -68,6 +68,9 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   armada 0519.
 - **1099** smp2p resets its inbound state only after a remote restart, so the ADSP ready and
   handover bits are no longer replayed on every notification. Source: armada 0569.
+- **1135** Each CPU cluster drops to its lowest frequency for sleep instead of keeping the
+  last one, so spurious wakes in s2idle run cheap. Source: Neil Armstrong (Linaro), carried in
+  Valve's Steam Frame kernel as a1190a326d84; not upstream. Drop: if upstream takes it.
 
 ### Audio across sleep
 
@@ -153,6 +156,18 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   armada 0621.
 - **1078** The HFI interrupt is masked before the GMU boots, so a late delivery after resume
   cannot race the GMU's first requests. Source: armada 0622.
+- **1131** Games hitch less while loading or streaming assets: GPU buffers are backed by
+  transparent huge pages through a dedicated tmpfs mount (`msm.transparent_hugepage`, default on;
+  dmesg says "Using Transparent Hugepage"). Source: upstream bbe4401e118c. Drop: at a 7.4 base.
+- **1132** Memory pressure no longer freezes a game while reclaim waits for GPU buffers still in
+  use: the `msm.eviction_can_block` modparam (0600). Trap: upstream keeps blocking on by default;
+  pocknix-bsp-common's tmpfiles rule turns it off at boot, keep that rule when this drops.
+  Source: upstream 8eeca96ad138. Drop: at a 7.4 base.
+- **1133** Unwinding a failed GPU VM lock no longer reads a freed vm_bo. Source: upstream
+  81878aa1a2f5. Drop: at a base that carries it (7.4, or a 7.2.y stable pick).
+- **1134** The GMU no longer under-votes the MX rail: its ARC vote matches the rounded-up GX
+  corner. Source: upstream 128a0edde507. Drop: at a base that carries it (7.4, or a 7.2.y
+  stable pick).
 
 ### Battery
 
