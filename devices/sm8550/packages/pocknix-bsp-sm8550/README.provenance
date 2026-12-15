@@ -9,6 +9,11 @@ was last synced. make sync covers none of them; re-diff by hand on a ROCKNIX pin
 Source: ROCKNIX alsa-ucm-conf patches/SM8550/0001_Add-AYN-Odin2 + 0005_Add-AYN-Thor,
 hand-ported; author credits kept in the files.
 
+Ours:
+  - headphones: no PlaybackMixerElem and the HiFi verb fixes HPHL/R at 20 and RX digital at 84
+    (0 dB), so PipeWire does software volume; armada 216889c5 (Odin 2) did the same for the
+    amp's +6 dB top step
+
 Last synced: never (hand-ported).
 
 
