@@ -1,13 +1,14 @@
 # It writes shortcuts.vdf, so Steam must be closed while it runs: its tile opens it in desktop mode.
 pkgname=steam-rom-manager
 pkgver=2.6.3
-pkgrel=1
+pkgrel=2
 pkgdesc="Steam ROM Manager: add ROMs to Steam as tiles, with SteamGridDB artwork (official arm64 AppImage)"
 arch=('aarch64')
 url="https://github.com/SteamGridDB/steam-rom-manager"
 license=('GPL-3.0-only')
 depends=('pocknix-emulation-common' 'pocknix-steam>=0.1.0-71' 'kdialog' 'fuse2' 'gtk3' 'nss' 'alsa-lib' 'python')
-optdepends=('libkscreen: Wayland window with the on-screen keyboard (X11 without it)')
+optdepends=('libkscreen: Wayland window with the on-screen keyboard (X11 without it)'
+            'qt6-tools: leaves room for a visible Plasma panel')
 options=('!strip')
 source=("Steam-ROM-Manager-${pkgver}-arm64.AppImage::${url}/releases/download/v${pkgver}/Steam-ROM-Manager-${pkgver}-arm64.AppImage"
         "steam-rom-manager-${pkgver}.png::https://raw.githubusercontent.com/SteamGridDB/steam-rom-manager/v${pkgver}/src/assets/icons/256x256.png"
