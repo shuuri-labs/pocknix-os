@@ -6,7 +6,7 @@
 # DXVK version string proves nothing: verify per build. Valve's dlls run under GE's
 # wine but CRASH under cachy's, so any donor change must respect that lineage.
 pkgname=proton-ge-dxvk2
-_srctag=GE-Proton11-12
+_srctag=GE-Proton11-18
 _ver=${_srctag#GE-Proton}
 _major=${_ver%%-*}
 pkgver=${_ver//-/.}
@@ -20,14 +20,14 @@ options=('!strip' 'emptydirs')
 provides=("proton-ge=${pkgver}")
 conflicts=('proton-ge')
 replaces=('proton-ge')
-_donor=dxvk-arm64-2.7.1-498-valve-proton11
+_donor=dxvk-arm64-2.7.1-504-valve-proton11
 source=("https://github.com/GloriousEggroll/proton-ge-custom/releases/download/${_srctag}/${_srctag}-aarch64.tar.gz"
         "https://pocknix.shuuri.net/mirror/${_donor}.tar.xz"
         'compatibilitytool.vdf.in'
         'toolmanifest.vdf'
         'pocknix-proton')
-sha512sums=('a6b1ce66bf9e1afbaa672c3e6c22cb8ea6e6486924748a9c71c70b1b519199603492760e16c2411cd35498f6120cbe524157b1b8fdcf43190940b280a6069bcc'
-            '0b87a6efbf21cde53477b2852713a43d905e23387bdc4a507a020993f6835df53cac7fd5cb32083cc1561e3be93d673df86f57073d1d0b7ca706e0ec33b318c0'
+sha512sums=('471aece482a90d534461022ab9ccd6e3d20f7a2bd58863fc02941b23363c2bd52c56e3c3f80b7e51466f5d988d272682ccacdf5ff7c85fa86fc8806ee424966d'
+            '77271899082514bd69b504e7840c046db5ec7e963e6e27067fddcbbc0b517783e2350dafd8a89714e0405f281b4a61d087b1c75e31be50183c2b457e44ff6b5c'
             'SKIP'
             'SKIP'
             'SKIP')
@@ -46,11 +46,13 @@ package() {
   mkdir -p "${pkgdir}/${tooldir}"
   cp -a "${dist}/." "${pkgdir}/${tooldir}/"
 
-  # The one variant delta: the donor's DXVK 2.7 dir (mirror tarball extracts to dxvk/).
+  # Variant delta 1: the donor's DXVK 2.7 dir (mirror tarball extracts to dxvk/).
   local dxvk="${pkgdir}/${tooldir}/files/lib/wine/dxvk"
   [ -d "${srcdir}/dxvk" ] || return 1
   rm -rf "${dxvk}"
   cp -a "${srcdir}/dxvk" "${dxvk}"
+  # Variant delta 2: D7VK needs 8-bit storage too; without its ddraw.dll Proton uses Wine's ddraw.
+  rm -rf "${pkgdir}/${tooldir}/files/lib/wine/d7vk"
 
   install -Dm644 "${srcdir}/compatibilitytool.vdf" "${pkgdir}/${tooldir}/compatibilitytool.vdf"
   install -Dm644 "${srcdir}/toolmanifest.vdf"      "${pkgdir}/${tooldir}/toolmanifest.vdf"

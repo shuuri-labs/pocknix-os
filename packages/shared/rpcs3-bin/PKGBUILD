@@ -2,7 +2,7 @@
 # repo's vX.Y.Z releases carry no arm64 asset: arm64 builds live in
 # RPCS3/rpcs3-binaries-linux-arm64, one release per commit tagged build-<sha>.
 pkgname=rpcs3-bin
-pkgver=0.0.43.20291
+pkgver=0.0.44.20769
 pkgrel=1
 pkgdesc="RPCS3 — PS3 emulator, official aarch64 AppImage (vendored)"
 arch=('aarch64')
@@ -10,11 +10,11 @@ url="https://rpcs3.net"
 license=('GPL2')
 depends=('fuse2')
 options=('!strip')
-_build=build-ffba2bf09ef3980638f9327b25240d81414034ab
-_asset=rpcs3-v0.0.43-20291-ffba2bf0_linux_aarch64.AppImage
+_build=build-33afa21ffc9df88724b54fe610661dff569353ef
+_asset=rpcs3-v0.0.44-20769-33afa21f_linux_aarch64.AppImage
 source=("rpcs3-${pkgver}.AppImage::https://github.com/RPCS3/rpcs3-binaries-linux-arm64/releases/download/${_build}/${_asset}"
         'pocknix-rpcs3.desktop')
-sha256sums=('f1ecd9af6073eb3643c4e10e5befff25bdcd4d2da53aec69547da5fa7f8ae1d2'
+sha256sums=('1d964746b8cebf4781341c9d3a9d62970312805b5226d39a7c10a1f14a59de8c'
             'SKIP')
 noextract=("rpcs3-${pkgver}.AppImage")
 

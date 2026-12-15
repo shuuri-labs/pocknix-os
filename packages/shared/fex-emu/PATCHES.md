@@ -4,9 +4,9 @@ What this package carries and why. It carries no patches today.
 
 ## Base
 
-`896a8691` (FEX-2610 + its clang 23 thunkgen fix, 2026-10-12), one shared build
+`FEX-2612.1` (89de3589, 2026-12-10), one shared build
 
-Last rebased: 2026-10-23 (clang 23 fix pin, moved to shared).
+Last rebased: 2026-12-14 (FEX-2612.1).
 
 ## Carried
 

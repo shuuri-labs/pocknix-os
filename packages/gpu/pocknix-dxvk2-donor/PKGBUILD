@@ -2,10 +2,10 @@
 # 8-bit storage (a6xx has none). Publish to a6xx repos ONLY (./gpus); it reaches devices via
 # the a6xx device metas' dep edge, and the swap ships and leaves with the dlls it needs.
 pkgname=pocknix-dxvk2-donor
-_donor=dxvk-arm64-2.7.1-498-valve-proton11
-pkgver=2.7.1.498
-pkgrel=2
-pkgdesc="Valve Proton 11 DXVK 2.7.1-498 donor dlls for a6xx (no storageBuffer8BitAccess)"
+_donor=dxvk-arm64-2.7.1-504-valve-proton11
+pkgver=2.7.1.504
+pkgrel=1
+pkgdesc="Valve Proton 11 DXVK 2.7.1-504 donor dlls for a6xx (no storageBuffer8BitAccess)"
 arch=('aarch64')
 url="https://github.com/shuuri-labs/pocknix-os"
 license=('zlib')   # Valve's DXVK build, repackaged
@@ -13,7 +13,7 @@ depends=('pocknix-steam' 'python')
 options=('!strip')
 source=("https://pocknix.shuuri.net/mirror/${_donor}.tar.xz"
         'pocknix-dxvk2-swap' 'pocknix-dxvk2-swap.service')
-sha512sums=('0b87a6efbf21cde53477b2852713a43d905e23387bdc4a507a020993f6835df53cac7fd5cb32083cc1561e3be93d673df86f57073d1d0b7ca706e0ec33b318c0'
+sha512sums=('77271899082514bd69b504e7840c046db5ec7e963e6e27067fddcbbc0b517783e2350dafd8a89714e0405f281b4a61d087b1c75e31be50183c2b457e44ff6b5c'
             'SKIP' 'SKIP')
 
 package() {
