@@ -1,0 +1,4 @@
+#!/bin/bash
+# pocknix jupiter-initial-firmware-update shim: Steam's first-run setup fails on a missing helper
+# (127). exit 0 = no firmware to flash; a 7 here would read as an available update.
+exit 0
