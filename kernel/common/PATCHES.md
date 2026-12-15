@@ -68,6 +68,9 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   armada 0519.
 - **1099** smp2p resets its inbound state only after a remote restart, so the ADSP ready and
   handover bits are no longer replayed on every notification. Source: armada 0569.
+- **1135** Each CPU cluster drops to its lowest frequency for sleep instead of keeping the
+  last one, so spurious wakes in s2idle run cheap. Source: Neil Armstrong (Linaro), carried in
+  Valve's Steam Frame kernel as a1190a326d84; not upstream. Drop: if upstream takes it.
 
 ### Audio across sleep
 
