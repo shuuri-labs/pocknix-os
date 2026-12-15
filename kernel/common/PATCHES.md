@@ -115,6 +115,11 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   collapse; A/B throughput with power save on and off at every ath12k or firmware bump.
   Source: Valve e7d3595a791b, without its printk. Drop: when upstream sends power save from
   vif_cfg_changed.
+- **1139** Wifi no longer stalls 3 s on every station stats request after the AP changes the
+  link's channel width: a vdev restart is not counted as another started vdev. Applies: ath12k
+  SoCs only. Source: ath-next 07bef03ac183, rebased onto 7.2.10. Drop: when the pinned base
+  includes it.
+
 ### Video decode (iris)
 
 - **1029** iris caches the work mode it picks, so clock and buffer sizing see the stage in use.
