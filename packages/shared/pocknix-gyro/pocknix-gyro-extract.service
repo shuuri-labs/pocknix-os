@@ -1,0 +1,10 @@
+[Unit]
+Description=Copy the gyro sensor data off Android
+After=local-fs.target
+Before=pocknix-gyro.service inputplumber.service
+
+[Service]
+Type=oneshot
+# InputPlumber waits on this unit: a stuck mount must not cost the gamepad.
+TimeoutStartSec=20
+ExecStart=/usr/lib/pocknix/pocknix-gyro extract
