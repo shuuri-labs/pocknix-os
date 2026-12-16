@@ -46,7 +46,7 @@ erase - which already stops - wins. haptics_erase() is left alone here.
 ---
 --- a/drivers/input/misc/qcom-hv-haptics.c
 +++ b/drivers/input/misc/qcom-hv-haptics.c
-@@ -2738,16 +2738,18 @@
+@@ -2738,16 +2738,11 @@
  		pr_debug("tried to upload an effect while the chip was busy playing, setting gain...\n");
  
  		if (gain == 0) {
@@ -58,15 +58,8 @@ erase - which already stops - wins. haptics_erase() is left alone here.
 -
 -			dev_dbg(chip->dev, "scheduling stop after 500ms, because gain is zero\n");
 -
-+			/*
-+			 * A zero-level upload is how clients say "stop": Steam fades
-+			 * rumble by re-uploading the same effect at level 0 rather than
-+			 * erasing it. Cut the drive now - DIRECT_PLAY writes amplitude 0 -
-+			 * and disable play shortly after. Disabling while the coil is
-+			 * still driven does not reach HPWR_DISABLED inside
-+			 * haptics_wait_brake_complete()'s window (t_lra * 2.5, ~15ms
-+			 * here), and that timeout toggles HAPTICS_EN as its fallback.
-+			 */
++			/* Steam stops rumble with a level-0 upload. Cut the drive first: disabling
++			 * play on a driven coil times out the brake poll and toggles HAPTICS_EN. */
 +			dev_dbg(chip->dev, "gain is zero, stopping play\n");
  			dev->ff->set_gain(dev, 1);
 -			schedule_delayed_work(&chip->stop_work, msecs_to_jiffies(5000));
