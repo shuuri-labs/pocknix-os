@@ -92,6 +92,10 @@ Last rebased: 2026-11-11 (DPU colour LUTs).
 - **1117** A gain update queued just before sleep no longer runs into resume: haptics suspend
   cancels the set-gain work with the playback and stop work. Needs: ROCKNIX 1005. Source: the
   suspend hunk of armada 1003.
+- **1194** Rumble stops when the client says stop: a zero-level upload of a constant effect
+  cuts the drive, then disables play 200ms later, instead of leaving the LRA running for 5s.
+  Trap: disabling while the coil is still driven times out the brake poll and the driver
+  toggles HAPTICS_EN. Needs: ROCKNIX 1002, 1005. Source: ours.
 
 ## Edits to synced files
 
