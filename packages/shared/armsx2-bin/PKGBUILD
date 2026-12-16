@@ -1,8 +1,8 @@
 # armsx2-bin — ARMSX2, the native-ARM64 PCSX2 fork, as a vendored aarch64 AppImage.
 # Upstream renames release assets without warning, so a bump that 404s needs the release page's
-# asset list re-read. Take the 4K-page variant: our kernels use 4K pages.
+# asset list re-read.
 pkgname=armsx2-bin
-pkgver=2.9.3
+pkgver=3.0.3
 pkgrel=1
 pkgdesc="ARMSX2 — PS2 emulator, native-ARM64 PCSX2 fork (vendored AppImage, official release)"
 arch=('aarch64')
@@ -10,9 +10,9 @@ url="https://github.com/ARMSX2/ARMSX2"
 license=('GPL3')
 depends=('fuse2')
 options=('!strip')   # AppImage = ELF runtime + squashfs payload; strip would corrupt it
-source=("ARMSX2-${pkgver}.AppImage::https://github.com/ARMSX2/ARMSX2/releases/download/${pkgver}/ARMSX2-${pkgver}-Linux-arm64-4K-pages.AppImage"
+source=("ARMSX2-${pkgver}.AppImage::https://github.com/ARMSX2/ARMSX2/releases/download/${pkgver}/ARMSX2-${pkgver}-Linux-arm64.AppImage"
         'pocknix-armsx2.desktop')
-sha256sums=('751672dc717e713a16b3e75cb380e1908472a740367b42ac8757570e31287e4e'
+sha256sums=('f925cc8fc23547801a0eb9bc96fea995801982987937f46aabb9aaaba2fb7fd3'
             'SKIP')
 noextract=("ARMSX2-${pkgver}.AppImage")
 

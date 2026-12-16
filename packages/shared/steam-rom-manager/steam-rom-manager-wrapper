@@ -1,26 +1,82 @@
 #!/bin/bash
-# X11 (XWayland) whenever the session can authenticate to it: under Wayland ozone a forced scale
-# draws scaled but touches land unscaled. Wayland only where X11 would die (ssh, a systemd unit).
+# The env scrub: a Steam launch injects LD_PRELOAD and its runtime libraries, which break Qt
+# (kscreen-doctor) and the bundled Electron alike.
+unset LD_PRELOAD LD_LIBRARY_PATH
+# "<width> <height> <compositor scale>" per lit screen, from KWin; empty when it can't be asked.
+kwin_screens() {
+  [ -n "${WAYLAND_DISPLAY:-}" ] && command -v kscreen-doctor >/dev/null || return 0
+  timeout 5 kscreen-doctor -j 2>/dev/null | python3 -c '
+import json, sys
+for o in json.load(sys.stdin)["outputs"]:
+    size = [m["size"] for m in o.get("modes", []) if m.get("id") == o.get("currentModeId")]
+    if o.get("connected", True) and o.get("enabled") and size and o.get("scale"):
+        print(size[0]["width"], size[0]["height"], o["scale"])' 2>/dev/null
+}
+sysfs_screens() {
+  local c
+  for c in /sys/class/drm/card*-*; do
+    [ "$(cat "${c}/status" 2>/dev/null)" = connected ] && head -n1 "${c}/modes" 2>/dev/null
+  done | awk -Fx 'NF == 2 { print $1, $2, 1 }'
+}
+# Most compositor px any screen's top/bottom panels keep from maximized windows; nothing until
+# plasmashell has its layout. Its API reports Plasma Mobile's auto-hide (apps go below) as none.
+panel_px() {
+  [ "${DESKTOP_SESSION:-}" = plasma-mobile ] && [ "$(kreadconfig6 --file plasmamobilerc \
+    --group General --key autoHidePanelsEnabled 2>/dev/null)" = true ] && { echo 0; return; }
+  command -v qdbus6 >/dev/null || { echo 0; return; }
+  timeout 2 qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript '
+    if (desktops().length) {
+      const used = {};
+      for (const p of panels())
+        if (p.hiding == "none" && (p.location == "top" || p.location == "bottom"))
+          used[p.screen] = (used[p.screen] || 0) + p.height;
+      print(Math.max(0, ...Object.values(used)));
+    }' 2>/dev/null | grep -E '^[0-9]+$'
+}
+screens="$(kwin_screens)"
+# The tile opens SRM from login autostart, a moment before KWin lists its outputs.
+if [ -z "${screens}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] && [ "${KDE_FULL_SESSION:-}" = true ]; then
+  for _ in 1 2 3 4 5 6; do
+    sleep 0.5
+    screens="$(kwin_screens)" && [ -n "${screens}" ] && break
+  done
+fi
+# Wayland: Plasma's on-screen keyboard only serves Wayland text-input. X11 (XWayland) only when KWin
+# can't report its scales; wayland again where X11 can't authenticate (ssh, a systemd unit).
 plat=()
-if [ -n "${DISPLAY:-}" ] && [ -r "${XAUTHORITY:-}" ]; then
+minw=800 minh=635 bar=0
+if [ -n "${screens}" ]; then
+  plat=(--ozone-platform=wayland)
+  # Wayland Electron holds SRM's window to 832x642, its 800x600 minimum plus frame insets.
+  minw=832 minh=642
+  if [ -z "${POCKNIX_SRM_SCALE:-}" ]; then
+    tries=1; [ "${KDE_FULL_SESSION:-}" = true ] && tries=6
+    for ((i = 1; i <= tries; i++)); do
+      bar="$(panel_px)" && break
+      sleep 0.5
+    done
+    [ -n "${bar}" ] || bar=0
+  fi
+elif [ -n "${DISPLAY:-}" ] && [ -r "${XAUTHORITY:-}" ]; then
   plat=(--ozone-platform=x11)
 elif [ -n "${WAYLAND_DISPLAY:-}" ]; then
   plat=(--ozone-platform=wayland)
 fi
-# SRM won't go below 800x600 logical, so Plasma Mobile's 2-2.5 runs it off a 1080p panel. Ours: the
-# largest scale up to 1.7 fitting every screen with 35 px for the title bar; POCKNIX_SRM_SCALE wins.
-scale="${POCKNIX_SRM_SCALE:-}"
-if [ -z "${scale}" ]; then
-  scale="$(for c in /sys/class/drm/card*-*; do
-      [ "$(cat "${c}/status" 2>/dev/null)" = connected ] && head -n1 "${c}/modes" 2>/dev/null
-    done | awk -Fx 'BEGIN { s = 1.7 }
-      NF == 2 { w = ($1 > $2) ? $1 : $2; h = ($1 > $2) ? $2 : $1
-                if (w / 800 < s) s = w / 800
-                if (h / 635 < s) s = h / 635 }
-      END { printf "%.2f\n", int(s * 20 + 1e-9) / 20 }')"
-fi
-# The env scrub: a Steam launch injects LD_PRELOAD and its runtime libraries, which break the
-# bundled Electron. --no-sandbox: chrome-sandbox needs setuid root, impossible in the squashfs.
-exec env -u LD_PRELOAD -u LD_LIBRARY_PATH FUSERMOUNT_PROG=/usr/bin/fusermount \
+[ -n "${screens}" ] || screens="$(sysfs_screens)"
+# The largest on-screen scale up to 1.7 fitting SRM's minimum (X11: 35 px kept for shell chrome)
+# on every screen; POCKNIX_SRM_SCALE wins. Wayland Electron multiplies it by the compositor scale.
+scale="$(awk -v want="${POCKNIX_SRM_SCALE:-}" -v minw="${minw}" -v minh="${minh}" -v bar="${bar}" '
+  BEGIN { f = 0; if (want + 0 <= 0) want = "" }
+  NF == 3 && $3 > 0 {
+    w = ($1 > $2) ? $1 : $2; h = (($1 > $2) ? $2 : $1) - bar * $3
+    s = 1.7; if (w / minw < s) s = w / minw; if (h / minh < s) s = h / minh
+    if (want != "") s = want
+    if (f == 0 || s / $3 < f) f = s / $3 }
+  END { if (f == 0) f = (want != "") ? want : 1.7
+        if (f < 0.01) f = 0.01
+        printf "%.2f\n", int(f * 100 + 1e-9) / 100 }' <<<"${screens}")"
+echo "steam-rom-manager: ${plat[*]:-default platform}, panel ${bar}, scale ${scale}" >&2
+# --no-sandbox: chrome-sandbox needs setuid root, impossible in the squashfs.
+exec env FUSERMOUNT_PROG=/usr/bin/fusermount \
   /opt/pocknix/steam-rom-manager/Steam-ROM-Manager.AppImage --no-sandbox \
   "--force-device-scale-factor=${scale}" "${plat[@]}" "$@"

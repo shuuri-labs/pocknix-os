@@ -2,7 +2,7 @@
 # tweak's git entry (ARM Proton path, picked by pointing VK_DRIVER_FILES at it). The host driver
 # entry comes from vulkan-freedreno's vk-arm manifest. Same per-SoC tuning contract as packages/soc/mesa.
 pkgname=pocknix-turnip-arm
-pkgver=20261202
+pkgver=20261214
 pkgrel=1
 pkgdesc="Pinned aarch64 Turnip build of mesa main for per-game Mesa selection (SoC-tuned)"
 arch=('aarch64')
@@ -19,11 +19,11 @@ makedepends=(meson ninja python-mako python-packaging python-yaml python-ply gls
              xorgproto libx11 libxcb libxext libxshmfence libxxf86vm libxrandr xcb-util-keysyms)
 options=(!lto)
 # Pinned, not floating, so rebuilds reproduce.
-_develcommit=328459f56b3cf013fdccb0186bb950ab6efdb122
+_develcommit=d5381d540534f46308b6a3b0ea05252c3bfa8f63
 source=("https://gitlab.freedesktop.org/mesa/mesa/-/archive/${_develcommit}/mesa-${_develcommit}.tar.gz"
         '0011-tu-z-mutable-ubwc.patch'
         '0012-tu-z-mutable-ubwc-copy-format.patch')
-sha256sums=('19d5b05d4c620fafe5eb44f07da3d634af9295bf37cdcea654fc7f0008887cbf'
+sha256sums=('d370fd2bd38a9f8e775db8d7f6b5425863ec5a062bf26248406670f93797b76b'
             '8e1d91bcc60459079a59964b27f3c14c5eb1e2950359a00a1375c5a4f95244cf'
             'f17a188f8068344add40eca7622fdc4a9010fcd9bd4ec02675ee9f2ec211fbb3')
 

@@ -68,6 +68,9 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   armada 0519.
 - **1099** smp2p resets its inbound state only after a remote restart, so the ADSP ready and
   handover bits are no longer replayed on every notification. Source: armada 0569.
+- **1135** Each CPU cluster drops to its lowest frequency for sleep instead of keeping the
+  last one, so spurious wakes in s2idle run cheap. Source: Neil Armstrong (Linaro), carried in
+  Valve's Steam Frame kernel as a1190a326d84; not upstream. Drop: if upstream takes it.
 
 ### Audio across sleep
 
@@ -99,6 +102,23 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   Source: armada 0514/0514a.
 - **1024** The ath12k scan timeout runs as wiphy delayed work. Applies: ath12k SoCs only; sm8250
   does not build ath12k. Source: LKML v4 via armada 1021.
+- **1136** Wifi bring-up no longer sits out a 3 s regulatory timeout when the firmware's country
+  event repeats the boot country and is dropped. Applies: ath12k SoCs only. Source: upstream
+  f2576dc0f894. Drop: when the pinned base includes it.
+- **1137** A dozing wifi station wakes for the AP's DTIM beacons instead of every fifth beacon,
+  so held traffic is not up to 500 ms late. Applies: ath12k chips with station power save.
+  Source: upstream af50baccaa5f (7.3). Drop: at the 7.3 bump.
+- **1138** Wifi power save reaches the firmware, so the radio dozes between beacons instead of
+  staying awake while `iw` reports it on. Applies: ath12k chips with station power save (WCN7850,
+  WCN7860). Needs: 1137, or a dozing station follows the 500 ms listen interval. Trap: upstream
+  reverted its own fix for this (4b66d18918f8, revert a7716c9d922d) over a WCN7850 throughput
+  collapse; A/B throughput with power save on and off at every ath12k or firmware bump.
+  Source: Valve e7d3595a791b, without its printk. Drop: when upstream sends power save from
+  vif_cfg_changed.
+- **1139** Wifi no longer stalls 3 s on every station stats request after the AP changes the
+  link's channel width: a vdev restart is not counted as another started vdev. Applies: ath12k
+  SoCs only. Source: ath-next 07bef03ac183, rebased onto 7.2.10. Drop: when the pinned base
+  includes it.
 
 ### Video decode (iris)
 
@@ -153,6 +173,18 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   armada 0621.
 - **1078** The HFI interrupt is masked before the GMU boots, so a late delivery after resume
   cannot race the GMU's first requests. Source: armada 0622.
+- **1131** Games hitch less while loading or streaming assets: GPU buffers are backed by
+  transparent huge pages through a dedicated tmpfs mount (`msm.transparent_hugepage`, default on;
+  dmesg says "Using Transparent Hugepage"). Source: upstream bbe4401e118c. Drop: at a 7.4 base.
+- **1132** Memory pressure no longer freezes a game while reclaim waits for GPU buffers still in
+  use: the `msm.eviction_can_block` modparam (0600). Trap: upstream keeps blocking on by default;
+  pocknix-bsp-common's tmpfiles rule turns it off at boot, keep that rule when this drops.
+  Source: upstream 8eeca96ad138. Drop: at a 7.4 base.
+- **1133** Unwinding a failed GPU VM lock no longer reads a freed vm_bo. Source: upstream
+  81878aa1a2f5. Drop: at a base that carries it (7.4, or a 7.2.y stable pick).
+- **1134** The GMU no longer under-votes the MX rail: its ARC vote matches the rounded-up GX
+  corner. Source: upstream 128a0edde507. Drop: at a base that carries it (7.4, or a 7.2.y
+  stable pick).
 
 ### Battery
 
@@ -188,7 +220,9 @@ Last rebased: 2026-11-06 (s2idle stack 3).
 
 ## Not taken
 
-None.
+- ath12k "stop a running station vdev before starting it again" (ath-next posting 2026-11-11):
+  only fires when a station with EHT off joins a 320 MHz EHT AP, and it reorders firmware vdev
+  start/stop.
 
 ## Retired numbers
 

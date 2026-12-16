@@ -29,6 +29,7 @@
 
 | Device | SoC family | Status |
 |---|---|---|
+| Retroid Pocket Mini / Mini V2 | SM8250 | 🗓️ Planned |
 | Retroid Pocket Flip 2 | SM8250 | ✅ Supported |
 | Retroid Pocket 5 | SM8250 | ✅ Supported |
 | Retroid Pocket 6 | SM8550 | ✅ Supported |
@@ -38,6 +39,7 @@
 | AYN Odin 2 Mini | SM8550 | ✅ Supported |
 | AYN Thor | SM8550 | 🧪 Beta |
 | AYN Odin 3 | SM8750 | 🧪 Beta |
+| AYN Odin 3 Portal | SM8750 | 🗓️ Planned |
 
 ## Get started
 

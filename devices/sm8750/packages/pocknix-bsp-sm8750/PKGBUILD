@@ -1,6 +1,6 @@
 pkgname=pocknix-bsp-sm8750
 pkgver=0.2.0
-pkgrel=4
+pkgrel=5
 pkgdesc="pocknix board support: SM8750 family (AYN Odin 3) — runtime board dispatch, input maps, audio UCM"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"

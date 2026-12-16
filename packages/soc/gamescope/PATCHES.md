@@ -4,20 +4,18 @@ What this package carries and why, one entry per patch. How each patch works is 
 
 ## Base
 
-Valve `3.16.31` (f6916aa, 2026-09-27)
+Valve `3.17.1` (1058731, 2026-12-03)
 
 Launch: logical landscape -W/-H, rotation autodetected from the primary plane (scanout on
 sm8550 via kernel 0066, composite on sm8250); POCKNIX_PANEL_ROTATE_SHADER=1 forces
 --force-composition-rotation for panels past the 1088-line rotator cap.
 
-Last rebased: 2026-11-11 (0017-0019 panel profiles).
+Last rebased: 2026-12-14 (3.17.1).
 
 ## Carried
 
 ### Input
 
-- **0001** Touch works when gamescope runs nested: the Wayland backend wires up wl_touch.
-  Source: ROCKNIX set.
 - **0006** The gamepad cursor sprite no longer freezes when the cursor is driven through XTest.
   Source: ROCKNIX set.
 - **0015** Android under Lepton gets real taps and swipes: a touch that goes down on an xdg-shell
@@ -46,14 +44,10 @@ Last rebased: 2026-11-11 (0017-0019 panel profiles).
   offset when an HDR block is inserted into the EDID. Needs: 0017. Source: armada 0003,
   without its tests.
 
-### Frame pacing and colour
+### Upscaling and colour
 
 - **0009** FSR resolves to SGSR on SDR RGB, since the Steam Deck client offers no SGSR entry.
   The `fsr_means_sgsr` convar (default on) restores plain FSR. Source: ours.
-- **0010** A frame that misses its vblank no longer waits a whole extra period: the fixed-refresh
-  limiter releases frames by elapsed time since the last latch instead of a vblank-count
-  divisor. The `limiter_use_elapsed_time` convar (default on) restores the divisor.
-  Source: armada 0027.
 - **0011** The composite skips identity colour LUTs, the larger half of sm8250's every-frame
   composite (the shaper + 3D LUT taps). Steam's 0.5 gamut wideness counts as native where scanout
   cannot be colour managed (new `IBackend::SupportsScanoutColorManagement`), and a virtual white
@@ -92,4 +86,4 @@ Last rebased: 2026-11-11 (0017-0019 panel profiles).
 
 ## Retired numbers
 
-0005, 0007, 0008
+0001, 0005, 0007, 0008, 0010

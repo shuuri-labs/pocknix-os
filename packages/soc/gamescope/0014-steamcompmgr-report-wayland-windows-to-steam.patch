@@ -14,12 +14,17 @@ GAMESCOPECTRL_BASELAYER_WINDOW. Record the client pid for the window
 triplet.
 
 ---
+ src/steamcompmgr.cpp | 28 +++++++++++++++++++++-------
+ src/wlserver.cpp     |  1 +
+ 2 files changed, 22 insertions(+), 7 deletions(-)
+
 diff --git a/src/steamcompmgr.cpp b/src/steamcompmgr.cpp
+index b8da3995..fdfa917f 100644
 --- a/src/steamcompmgr.cpp
 +++ b/src/steamcompmgr.cpp
-@@ -4401,6 +4401,16 @@ static bool win_treat_as_per_window( ste
- static void
- handle_desktop_window(steamcompmgr_win_t *w);
+@@ -4578,6 +4578,16 @@ resize_window_to_desired_geometry( xwayland_ctx_t *ctx, steamcompmgr_win_t *w )
+ 	}
+ }
  
 +// xdg-shell windows have no X11 id. X resource ids fit in 29 bits, so the
 +// top bit marks the ones reported to Steam for them.
@@ -34,7 +39,7 @@ diff --git a/src/steamcompmgr.cpp b/src/steamcompmgr.cpp
  static bool
  pick_primary_focus_and_override(
  	focus_t *out,
-@@ -4423,10 +4433,11 @@ pick_primary_focus_and_override(
+@@ -4600,10 +4610,11 @@ pick_primary_focus_and_override(
  			{
  				for ( steamcompmgr_win_t *focusable_window : vecPossibleFocusWindows )
  				{
@@ -48,7 +53,7 @@ diff --git a/src/steamcompmgr.cpp b/src/steamcompmgr.cpp
  					{
  						focus = focusable_window;
  						localGameFocused = true;
-@@ -5226,14 +5237,17 @@ determine_and_apply_focus( global_focus_
+@@ -5359,14 +5370,17 @@ determine_and_apply_focus( global_focus_t *pFocus )
  
  	for ( steamcompmgr_win_t *focusable_window : vecPossibleFocusWindows )
  	{
@@ -69,7 +74,7 @@ diff --git a/src/steamcompmgr.cpp b/src/steamcompmgr.cpp
  			continue;
  
  		unsigned int unAppID = focusable_window->appID;
-@@ -5254,7 +5268,7 @@ determine_and_apply_focus( global_focus_
+@@ -5387,7 +5401,7 @@ determine_and_apply_focus( global_focus_t *pFocus )
  		}
  
  		// list of [window, appid, pid] triplets
@@ -78,7 +83,7 @@ diff --git a/src/steamcompmgr.cpp b/src/steamcompmgr.cpp
  		focusable_windows.push_back( focusable_window->appID );
  		focusable_windows.push_back( focusable_window->pid );
  	}
-@@ -5534,7 +5548,7 @@ determine_and_apply_focus( global_focus_
+@@ -5673,7 +5687,7 @@ determine_and_apply_focus( global_focus_t *pFocus )
  
  	if ( pFocus->focusWindow )
  	{
@@ -88,9 +93,10 @@ diff --git a/src/steamcompmgr.cpp b/src/steamcompmgr.cpp
  		// A focus window does not guarantee an input focus window.
  		if ( pFocus->inputFocusWindow )
 diff --git a/src/wlserver.cpp b/src/wlserver.cpp
+index b0a7fdf8..0a1fc7c2 100644
 --- a/src/wlserver.cpp
 +++ b/src/wlserver.cpp
-@@ -2541,6 +2541,7 @@ wlserver_xdg_surface_info* waylandy_type
+@@ -2184,6 +2184,7 @@ wlserver_xdg_surface_info* waylandy_type_surface_new(struct wl_client *client, s
  	{
  		pid_t nPid = 0;
  		wl_client_get_credentials( client, &nPid, nullptr, nullptr );

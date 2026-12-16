@@ -1,0 +1,33 @@
+#!/bin/bash
+# Steam runs its first-run setup (language, time zone, Wi-Fi) only while /etc/steamos-oobe-image
+# exists, which images ship. Steam reboots when setup ends and never removes the file, so left
+# behind it would bring setup back on every boot: this removes it once setup is done.
+set -u
+MARKER=/etc/steamos-oobe-image
+[ -e "${MARKER}" ] || exit 0
+
+home="$(getent passwd deck | cut -d: -f6)"
+home="${home:-/home/deck}"
+
+done_reason=""
+for reg in "${home}/.steam/registry.vdf" "${home}/.local/share/Steam/registry.vdf"; do
+  if grep -Eqs '"CompletedOOBE(Stage1)?"[[:space:]]+"1"' "${reg}"; then
+    done_reason="Steam recorded setup as done in ${reg}"
+    break
+  fi
+done
+# Someone who has signed in is past setup: never hold them in it.
+if [ -z "${done_reason}" ] \
+   && grep -qs '"AccountName"' "${home}/.local/share/Steam/config/loginusers.vdf"; then
+  done_reason="an account has signed in"
+fi
+
+if [ -n "${done_reason}" ]; then
+  if rm -f "${MARKER}"; then
+    echo "pocknix-oobe-marker: ${done_reason}; removed ${MARKER}"
+  else
+    echo "pocknix-oobe-marker: ${done_reason}, but could not remove ${MARKER}" >&2
+  fi
+else
+  echo "pocknix-oobe-marker: first-run setup not done yet, keeping ${MARKER}"
+fi

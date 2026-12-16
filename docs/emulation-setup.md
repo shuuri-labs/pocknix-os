@@ -156,6 +156,8 @@ art, use **Steam ROM Manager**. It needs Steam closed while it saves, so it runs
    device.
 4. Close it and return to Game Mode from the desktop: the games are in your library.
 
+Tapping one of its text fields opens the on-screen keyboard.
+
 Its window is sized to fit your screen. If part of it is still cut off, try a smaller scale once
 from a desktop terminal (`POCKNIX_SRM_SCALE=1.4 steam-rom-manager`), then keep the one that fits:
 

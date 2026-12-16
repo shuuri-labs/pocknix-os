@@ -208,9 +208,13 @@ TabPage {
             snapMode: QQC2.Slider.SnapAlways
             value: page.androidGib
             onMoved: page.androidGib = Math.round(value)
+
+            FocusRing {}
         }
+        // typing a size is touch and keyboard only: its Up/Down would trap the pad
         QQC2.SpinBox {
             implicitHeight: Theme.touchTarget
+            focusPolicy: Qt.ClickFocus
             from: page.minGib
             to: page.maxGib
             editable: true

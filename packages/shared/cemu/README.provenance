@@ -1,11 +1,11 @@
-# Cemu-3b10316-aarch64.AppImage (pocknix mirror)
+# Cemu-fa7a265-aarch64.AppImage (pocknix mirror)
 
 Cemu's own aarch64 AppImage, built by its GitHub Actions workflow (build.yml, artifact
 `cemu-appimage-arm`) from cemu-project/Cemu main at commit
-3b1031612eb21302a8032e2f7a6db31549bd269b (2026-11-04), push run 41919294135. Downloaded 2026-11-10
-as artifact 13366109067, a zip holding only this file, unzipped unchanged:
+fa7a265e0370d7d740917b1b5a23bae7978133c4 (2026-12-05), push run 47517766742. Downloaded 2026-12-14
+as artifact 15932558500, a zip holding only this file, unzipped unchanged:
 
-    sha256 d123d42338763bc00fab2ee4d8dc1fdad4264063de1a561452454b7c3a27e1ad
+    sha256 b37b801334800e1612fd1d28207250572991a5573a7fd4aecf4dd0069904cedc
 
 sha512 pinned in the PKGBUILD. Cemu is MPL-2.0. Mirrored at https://pocknix.shuuri.net/mirror/
 because GitHub Actions artifacts expire after 90 days.

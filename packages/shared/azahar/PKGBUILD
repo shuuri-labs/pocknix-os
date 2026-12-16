@@ -2,9 +2,9 @@
 # aarch64 AppImage: upstream's own AppImage is x86_64-only. pkgforge re-publishes the same Azahar
 # version under new date tags, so _tag pins the exact release, not just the version.
 pkgname=azahar
-pkgver=2126.2
-pkgrel=3
-_tag=2126.2@2026-10-22_1792689914
+pkgver=2127.1
+pkgrel=1
+_tag=2127.1@2026-12-08_1796714890
 pkgdesc="Azahar — 3DS emulator (Citra successor), pkgforge-dev aarch64 AppImage (vendored)"
 arch=('aarch64')
 url="https://github.com/azahar-emu/azahar"
@@ -14,7 +14,7 @@ options=('!strip')   # AppImage = ELF runtime + DwarFS payload; strip would corr
 _asset=Azahar-${pkgver}-anylinux-aarch64.AppImage
 source=("${_asset}::https://github.com/pkgforge-dev/Azahar-AppImage-Enhanced/releases/download/${_tag}/${_asset}"
         'org.azahar_emu.Azahar.desktop')
-sha256sums=('49340d1ebbe79fa1b504848d0946884d2c9310d0716c9b7f16ee415221e6e43d'
+sha256sums=('4d333564d0e442e750d36630e62987d23d457805f5d470fb51716532ad02e5bf'
             'SKIP')
 noextract=("${_asset}")
 

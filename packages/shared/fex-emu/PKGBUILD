@@ -3,9 +3,8 @@
 # GUEST thunks cross-compile with plain clang against a sysroot assembled from pinned
 # Arch x86_64 + lib32 packages, so the build stays inside the `make packages` chroot.
 pkgname=fex-emu
-# The release tag's child: thunkgen stops calling clearStatCache, which clang 23 removed.
-_commit=896a8691229cb7fc30169dae34bd6edad46b5f4f
-pkgver=2610.20261012.896a8691
+_commit=89de358992ff7d14a789010f320d067866d9697d
+pkgver=2612.1.20261210.89de3589
 pkgrel=1
 pkgdesc="Fast usermode x86/x86-64 emulator for AArch64, built with host+guest thunks"
 arch=('aarch64')
@@ -75,6 +74,11 @@ build() {
   cd "${srcdir}/fex"
   # FEX requires clang as the host compiler; makepkg defaults to gcc, so force it.
   export CC=clang CXX=clang++
+  # FEX adds its own -march=armv8-a+crc only when the flags carry no -march; makepkg's plain
+  # armv8-a would win over -mcpu and break FEXCore's crc32 intrinsics (2612+).
+  CFLAGS="$(sed -E 's/(^| )-march=[^ ]+//g' <<<"${CFLAGS}")"
+  CXXFLAGS="$(sed -E 's/(^| )-march=[^ ]+//g' <<<"${CXXFLAGS}")"
+  export CFLAGS CXXFLAGS
   # TUNE_CPU tunes only FEX's own engine (JIT output is tuned at runtime), so target the weakest
   # little core of any device (A55, armv8.2): on an armv9 target the build's host tools SIGILL.
   cmake -G Ninja -S . -B build \

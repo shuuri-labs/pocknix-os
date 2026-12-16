@@ -113,6 +113,13 @@ EOF
   # The launcher has no network fallback: without the baked client, first boot fails.
   [ -x "${root}/home/deck/.local/share/Steam/steamrtarm64/steam" ] \
     || die "Steam client not pre-extracted in the rootfs (/home/deck/.local/share/Steam) — run 'sudo make build' first."
+  # Without pocknix-oobe-marker to clear the marker below, setup would come back on every boot.
+  [ -x "${root}/usr/lib/pocknix/pocknix-oobe-marker" ] \
+    || die "pocknix-oobe-marker missing from the rootfs: rebuild pocknix-steamos-shim (sudo make build)."
+  # Steam runs its first-run setup (the only Wi-Fi step before sign-in) only while this exists.
+  : > "${root}/etc/steamos-oobe-image"
+  chroot "${root}" systemctl enable pocknix-oobe-marker.service >/dev/null \
+    || die "could not enable pocknix-oobe-marker.service"
 
   chroot "${root}" systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service 2>/dev/null || true
   # root-side helpers: deck cannot write binfmt_misc

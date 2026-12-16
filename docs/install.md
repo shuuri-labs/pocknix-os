@@ -42,7 +42,8 @@ the card is inserted.
 3. Insert the flashed microSD and select **Start**.
 
 The first boot into game mode can take a long while, especially from an SD card. Leave it be; it
-will come up.
+will come up. Steam then asks for your language, time zone and Wi-Fi network, and restarts the
+device once before the sign-in screen.
 
 > [!IMPORTANT]
 > **Then change the default password.** It is `pocknix` and publicly known: run `passwd` (and

@@ -26,5 +26,7 @@ ActionRow {
         checked: row.checked
         enabled: row.toggleEnabled
         onClicked: row.toggled()
+
+        FocusRing {}
     }
 }

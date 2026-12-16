@@ -4,7 +4,7 @@
 # carries the MAJOR version only. pocknix-proton-prep (pocknix-steam) registers the user dir: the
 # root-owned tool dir cannot symlink itself into ~/.local/share/Steam/compatibilitytools.d.
 pkgname=proton-cachyos
-_srctag=11.0-20261015
+_srctag=11.0-20261203
 _build=slr
 _major=${_srctag%%.*}
 pkgver=${_srctag//-/.}
@@ -20,7 +20,7 @@ source=("https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-${_
         'compatibilitytool.vdf.in'
         'toolmanifest.vdf'
         'pocknix-proton')
-sha512sums=('d61bfe4caae66d63c71bb1c84da326ca9af2d66f8c73dbcffe5fb58148ce950339984f84c4a3e3eead883b7f5d3aa7192d020ae413323c5e343dad851e65ed87'
+sha512sums=('23c1b311835114ebeb75f01d57b4816a8abac0902026a6123b6675b52bf73aaa0ca03f47b81ac82f2a5fe76c12e3a635a79ecc2440466a067ea6641339a48e5b'
             'SKIP'
             'SKIP'
             'SKIP')

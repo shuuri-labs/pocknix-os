@@ -1,0 +1,15 @@
+[Unit]
+Description=Clear Steam's first-run setup marker once setup is done
+ConditionPathExists=/etc/steamos-oobe-image
+RequiresMountsFor=/home
+# Start runs before Steam and is what counts; stop at shutdown is a best-effort early clear.
+Before=pocknix-session.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/pocknix/pocknix-oobe-marker
+ExecStop=/usr/lib/pocknix/pocknix-oobe-marker
+
+[Install]
+WantedBy=multi-user.target

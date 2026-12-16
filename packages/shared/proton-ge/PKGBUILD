@@ -1,7 +1,7 @@
 # proton-ge — GE-Proton ARM64 build as a system compat tool; packaging rules are
 # proton-cachyos's (see its header).
 pkgname=proton-ge
-_srctag=GE-Proton11-12
+_srctag=GE-Proton11-18
 _ver=${_srctag#GE-Proton}
 _major=${_ver%%-*}
 pkgver=${_ver//-/.}
@@ -16,7 +16,7 @@ source=("https://github.com/GloriousEggroll/proton-ge-custom/releases/download/$
         'compatibilitytool.vdf.in'
         'toolmanifest.vdf'
         'pocknix-proton')
-sha512sums=('a6b1ce66bf9e1afbaa672c3e6c22cb8ea6e6486924748a9c71c70b1b519199603492760e16c2411cd35498f6120cbe524157b1b8fdcf43190940b280a6069bcc'
+sha512sums=('471aece482a90d534461022ab9ccd6e3d20f7a2bd58863fc02941b23363c2bd52c56e3c3f80b7e51466f5d988d272682ccacdf5ff7c85fa86fc8806ee424966d'
             'SKIP'
             'SKIP'
             'SKIP')

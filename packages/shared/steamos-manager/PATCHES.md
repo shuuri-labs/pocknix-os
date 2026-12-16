@@ -4,11 +4,11 @@ What this package carries and why, one entry per patch. How each patch works is 
 
 ## Base
 
-upstream `8e2883d` (v26.4.1-12, 2026-09-17), pinned upstream Rust 1.99.0
+upstream `2c51fc8` (v26.4.1-52, 2026-11-10), pinned upstream Rust 1.99.0
 
 Rust is pinned because the locked base has no rust.
 
-Last rebased: 2026-10 (initial).
+Last rebased: 2026-12-14 (main 2c51fc8).
 
 ## Carried
 

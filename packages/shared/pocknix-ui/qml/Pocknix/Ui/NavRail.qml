@@ -11,6 +11,10 @@ Rectangle {
     property var pages: []
     property int currentIndex: 0
 
+    function focusCurrent() {
+        list.forceActiveFocus(Qt.TabFocusReason)
+    }
+
     implicitWidth: Theme.railWidth
     color: Theme.surface
 
@@ -23,6 +27,12 @@ Rectangle {
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height
         spacing: Theme.smallSpacing
+        activeFocusOnTab: true
+        // by default it follows `interactive`, which is off while every page fits
+        keyNavigationEnabled: true
+        currentIndex: rail.currentIndex
+        onCurrentIndexChanged: rail.currentIndex = currentIndex
+        highlightMoveDuration: 0
 
         delegate: Item {
             id: item

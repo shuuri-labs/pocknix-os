@@ -12,8 +12,9 @@ Sheet {
     readonly property bool running: job !== null && job.running
 
     width: parent ? parent.width - Theme.spacing * 2 : 0
-    height: parent ? parent.height * 0.85 : 0
+    height: areaHeight * 0.85
     closePolicy: running && !detached ? QQC2.Popup.NoAutoClose : QQC2.Popup.CloseOnEscape
+    backHint: running && !detached ? "" : running ? qsTr("Hide") : qsTr("Close")
 
     ListModel { id: lines }
 
@@ -81,10 +82,13 @@ Sheet {
             wrapMode: Text.WordWrap
         }
         Button {
+            id: closeButton
             Layout.alignment: Qt.AlignRight
             text: sheet.running ? qsTr("Hide") : qsTr("Close")
             enabled: !sheet.running || sheet.detached
             onClicked: sheet.close()
+            // a run that could not be hidden has ended: focus had nowhere to be until now
+            onEnabledChanged: if (enabled && sheet.opened) forceActiveFocus(Qt.TabFocusReason)
         }
     }
 }

@@ -1,7 +1,8 @@
 # pocknix-ui
 
-The touch UI host both Pocknix Tools and the Pocknix Store run on. The apps hold no logic: every
-action is a CLI, and the app only starts it, shows its progress and reads its result.
+The UI host both Pocknix Tools and the Pocknix Store run on, driven by touch or by the handheld's
+own controls. The apps hold no logic: every action is a CLI, and the app only starts it, shows
+its progress and reads its result.
 
 ## Layout
 
@@ -12,7 +13,7 @@ pocknix-ui/
   pocknix-ui          /usr/bin wrapper: drops Steam's preload env, starts the host
   pocknix-job         /usr/lib/pocknix-ui/pocknix-job: pacman runs that outlive the app
   pocknix-pacman      /usr/lib/pocknix-ui/pocknix-pacman: pacman with progress lines added
-  host/               the host (main.cpp) and the C++ types Job and Host
+  host/               the host (main.cpp), the C++ types Job and Host, and the pad reader
   qml/Pocknix/Ui/     the Pocknix.Ui QML module, compiled into the host
 ```
 
@@ -35,6 +36,41 @@ never changes.
 - Controls use Qt's Basic style, coloured from `Theme.qml` through the window palette. A reskin
   edits `Theme.qml` (and the components), never a CLI. Buttons are `Button` with a `kind`
   (`Button.Primary`, `Button.Danger`, else secondary), never a palette set at the call site.
+
+## Pad and keys
+
+Every app is usable without touching the screen; a new component keeps it that way.
+
+- **Input.** The host reads every pad through SDL (evdev only, never grabbed, only while the
+  app's window is active) and sends keys: d-pad and left stick = arrows, south = Select, east =
+  Escape. Game mode hands it Steam's virtual pad, desktop mode the InputPlumber pad; Steam
+  Input sends a Pocknix tile no keys. A keyboard does the same with arrows, Space (Right on the rail) and Escape.
+- **Only unused keys navigate.** The host delivers each arrow, Select and Escape to the focused
+  control first (a slider keeps Left/Right, a list Up/Down, a text field its caret); the rest
+  move focus (`Nav`, run by `AppWindow`).
+- **Layout = controls.** The rail is a list: Up/Down switch pages, Right or Select goes into the
+  page. In a page Up/Down go to the nearest row, Left/Right stay in the row, Left at the edge or
+  Escape goes back to the rail (on a slider, which keeps Left, only Escape). Escape on the rail
+  does nothing. No wrap-around anywhere.
+- **Focus is always somewhere.** On launch the rail; a page remembers its last control (by
+  position too, so a reloaded list lands on its neighbour); a sheet takes focus, keeps it, and
+  gives it back to what opened it; a control that vanishes or is disabled hands focus to the
+  nearest one.
+- **Sheets open on the safe choice:** `initialFocus`, else the Primary button, else the first
+  that is not Danger. ConfirmSheet opens on Cancel; hold-to-confirm takes a held Select.
+- **The ring.** A focusable control draws `FocusRing` (Theme's `focusRing`); it shows from the
+  first key until the next tap, and that first arrow or Select only shows it. The rail has none:
+  its current-page highlight already marks it.
+- **The hint bar** (`HintBar`, every app, along the bottom) maps the d-pad and face buttons for
+  where focus is: rail, page or the top sheet. Face buttons are drawn by position, never by
+  letter (boards print different ones). A sheet states its east button in `backHint` ("" = it
+  does nothing) and sizes itself from `areaHeight`, so it never covers the bar.
+- **A new focusable component** takes Tab focus (`activeFocusOnTab`, or a Control's default),
+  draws a `FocusRing`, and acts on Select as well as on a tap. A list is one control with a
+  `currentIndex`. A control whose arrows cannot leave it (an editable SpinBox) is touch only
+  (`focusPolicy: Qt.ClickFocus`) next to one that can.
+- **Pick files with FolderSheet** (`nameFilters`), never Qt's dialogs: under gamescope they fall
+  back to a desktop tree, and in desktop mode they are a portal window the pad cannot reach.
 
 ## The CLI contract
 

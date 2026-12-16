@@ -20,4 +20,6 @@ QQC2.Button {
         border.width: 1
         border.color: control.enabled ? "transparent" : Theme.border
     }
+
+    FocusRing {}
 }

@@ -14,7 +14,7 @@ any previous task so a later load() does not double it.
  1 file changed, 11 insertions(+), 2 deletions(-)
 
 diff --git a/steamos-manager-macros/src/lib.rs b/steamos-manager-macros/src/lib.rs
-index 3fcac6c..583b2d4 100644
+index df44a3f..1ac98af 100644
 --- a/steamos-manager-macros/src/lib.rs
 +++ b/steamos-manager-macros/src/lib.rs
 @@ -600,6 +600,9 @@ impl ToTokens for BaseInterface {
@@ -51,6 +51,3 @@ index 3fcac6c..583b2d4 100644
                                  Err(fdo::Error::ServiceUnknown(_) | fdo::Error::NameHasNoOwner(_)) => (),
                                  Err(e) => return Err(e.into()),
                              }
--- 
-2.54.0 (Apple Git-157)
-

@@ -1,0 +1,65 @@
+From e7d3595a791b4b4abc7886319a6b741c3f091b91 Mon Sep 17 00:00:00 2001
+From: Gabe Rowe <gaber@valvesoftware.com>
+Date: Mon, 31 Aug 2026 17:21:45 -0700
+Subject: [PATCH] ath12k: enable power save BSS_CHANGED_PS handling
+
+mac80211 reports a change of BSS_CHANGED_PS through the vif_cfg_changed
+callback (it is one of the BSS_CHANGED_VIF_CFG_FLAGS), but ath12k only
+acts on it in the per-link bss_info_changed callback, which never sees
+it. Station power save therefore never reaches the firmware: iw reports
+"Power save: on" while the radio stays awake.
+
+Handle BSS_CHANGED_PS in ath12k_mac_op_vif_cfg_changed() and push the
+new state to every link of the vif through ath12k_mac_vif_setup_ps().
+
+Signed-off-by: Neil Armstrong <neil.armstrong@linaro.org>
+[pocknix: dropped the debug printk hunk, added the description]
+---
+ drivers/net/wireless/ath/ath12k/mac.c | 23 +++++++++++++++++++++++
+ 1 file changed, 23 insertions(+)
+
+diff --git a/drivers/net/wireless/ath/ath12k/mac.c b/drivers/net/wireless/ath/ath12k/mac.c
+index 3858f3173f384b..5af8310d774f7a 100644
+--- a/drivers/net/wireless/ath/ath12k/mac.c
++++ b/drivers/net/wireless/ath/ath12k/mac.c
+@@ -4465,12 +4465,15 @@ static int ath12k_mac_fils_discovery(struct ath12k_link_vif *arvif,
+ 	return ret;
+ }
+ 
++static void ath12k_mac_vif_setup_ps(struct ath12k_link_vif *arvif);
++
+ void ath12k_mac_op_vif_cfg_changed(struct ieee80211_hw *hw,
+ 				   struct ieee80211_vif *vif,
+ 				   u64 changed)
+ {
+ 	struct ath12k_vif *ahvif = ath12k_vif_to_ahvif(vif);
+ 	unsigned long links = ahvif->links_map;
++	struct ieee80211_vif_cfg *vif_cfg;
+ 	struct ieee80211_bss_conf *info;
+ 	struct ath12k_link_vif *arvif;
+ 	struct ieee80211_sta *sta;
+@@ -4554,6 +4557,24 @@ void ath12k_mac_op_vif_cfg_changed(struct ieee80211_hw *hw,
+ 			}
+ 		}
+ 	}
++
++	if (changed & BSS_CHANGED_PS) {
++		links = ahvif->links_map;
++		vif_cfg = &vif->cfg;
++
++		for_each_set_bit(link_id, &links, IEEE80211_MLD_MAX_NUM_LINKS) {
++			arvif = wiphy_dereference(hw->wiphy, ahvif->link[link_id]);
++			if (!arvif || !arvif->ar)
++				continue;
++
++			ar = arvif->ar;
++
++			if (ar->ab->hw_params->supports_sta_ps) {
++				ahvif->ps = vif_cfg->ps;
++				ath12k_mac_vif_setup_ps(arvif);
++			}
++		}
++	}
+ }
+ EXPORT_SYMBOL(ath12k_mac_op_vif_cfg_changed);
+ 
