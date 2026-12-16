@@ -13,6 +13,8 @@ User guides for pocknix-os. New here? Start with the [project README](../README.
   VPNs, streaming and Plasma Desktop, and their Steam tiles
 - [controller-calibration.md](controller-calibration.md) - checking and calibrating the sticks and
   triggers in Pocknix Tools, and resetting them to the factory settings
+- [display-calibration.md](display-calibration.md) - tuning the display to its exact refresh rate
+  in Pocknix Tools, by hand or automatically, and resetting it
 - [steam-games.md](steam-games.md) - Steam games: writing your own launch options, and what to try when
   a game won't run
 - [emulation-setup.md](emulation-setup.md) - where to put ROMs, BIOS, and firmware, how to launch

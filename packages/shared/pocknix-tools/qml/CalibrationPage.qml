@@ -6,8 +6,8 @@ import Pocknix.Ui
 TabPage {
     id: page
     property var app
-    title: qsTr("Controller")
-    icon: "input-gamepad-symbolic"
+    title: qsTr("Calibration")
+    icon: "crosshairs-symbolic"
 
     readonly property string cli: "/usr/bin/pocknix-gamepad-calibration"
     // pocknix-gamepad-calibration status --json
@@ -81,13 +81,18 @@ TabPage {
         return qsTr("Push the %1 fully %2 and hold it there").arg(name).arg(directionName(s.direction))
     }
 
-    Component.onCompleted: refresh()
+    Component.onCompleted: {
+        refresh()
+        display.refresh()
+    }
     onVisibleChanged: {
         if (visible) {
             refresh()
+            display.refresh()
         } else {
             liveJob.closeInput()
             stop()
+            display.stop()
         }
     }
 
@@ -362,5 +367,10 @@ TabPage {
             text: qsTr("Discard")
             onClicked: page.stop()
         }
+    }
+
+    DisplayCalibration {
+        id: display
+        app: page.app
     }
 }
