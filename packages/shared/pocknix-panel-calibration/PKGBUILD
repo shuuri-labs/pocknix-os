@@ -1,0 +1,21 @@
+# pocknix-panel-calibration: per-unit panel refresh calibration (the CLI Pocknix Tools runs) and
+# its replay of the saved frame length whenever the panel binds.
+pkgname=pocknix-panel-calibration
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="pocknix panel calibration: tunes the panel to its nominal refresh rate and replays it at boot"
+arch=('any')
+url="https://github.com/shuuri-labs/pocknix-os"
+license=('GPL-2.0-or-later')
+depends=('systemd' 'python' 'polkit' 'bash')
+source=('pocknix-panel-calibration' '70-pocknix-panel-calibration.rules'
+        '59-pocknix-panel-calibration.rules')
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm755 "${srcdir}/pocknix-panel-calibration" "${pkgdir}/usr/bin/pocknix-panel-calibration"
+  install -Dm644 "${srcdir}/70-pocknix-panel-calibration.rules" \
+    "${pkgdir}/usr/lib/udev/rules.d/70-pocknix-panel-calibration.rules"
+  install -Dm644 "${srcdir}/59-pocknix-panel-calibration.rules" \
+    "${pkgdir}/usr/share/polkit-1/rules.d/59-pocknix-panel-calibration.rules"
+}

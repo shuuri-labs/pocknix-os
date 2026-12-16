@@ -1,0 +1,2 @@
+# Built-in panel drivers bind before udevd starts, so only coldplug's add reaches a cold boot.
+ACTION=="add|bind", SUBSYSTEM=="mipi-dsi", RUN+="/usr/bin/pocknix-panel-calibration apply %S%p"
