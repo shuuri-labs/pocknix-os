@@ -71,7 +71,7 @@ AppWindow {
     DesktopPage {
         app: app
     }
-    ControllerPage {
+    CalibrationPage {
         app: app
     }
     AdvancedPage {

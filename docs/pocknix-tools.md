@@ -2,7 +2,7 @@
 
 **Pocknix Tools** is the settings app for the things Steam doesn't manage: system updates and
 rollback, the fan while charging, speaker tuning, remote access, where your games live, which desktop desktop mode
-starts, controller calibration, and the internal storage install.
+starts, controller and display calibration, and the internal storage install.
 
 It works the same in game mode and desktop mode, by touch or with the controller. In game mode,
 open its tile in your Steam library (it is added the first time you sign in to Steam). In desktop
@@ -14,7 +14,7 @@ mode, it is in the app menu and on the Plasma Mobile dock.
 | Network | SSH, file sharing, Tailscale, WireGuard |
 | Emulation | Choose your ROMs folder |
 | Desktop | Choose the desktop that desktop mode starts |
-| Controller | Check and calibrate the sticks and triggers |
+| Calibration | Check and calibrate the sticks and triggers; tune the display's refresh rate |
 | Advanced | Bootloader, install to internal storage, package base |
 
 Anything that takes a while shows its progress in a log. Updates, rollbacks and the Advanced
@@ -94,10 +94,13 @@ Plasma Mobile comes with Pocknix. Plasma Desktop is in the Pocknix Store, under 
 Other desktops, like GNOME or Hyprland, appear here too once installed (that needs rolling mode,
 see [Advanced](#advanced)).
 
-## Controller
+## Calibration
 
-Live readings for both sticks and triggers, **Calibrate**, and **Reset to Defaults**. Full
-guide: [controller calibration](controller-calibration.md).
+- **Sticks and triggers**: live readings, **Calibrate**, and **Reset to Defaults**. Full guide:
+  [controller calibration](controller-calibration.md).
+- **Display** (only on devices that support it): **Calibrate**, **Faster**, **Slower**, **Save**,
+  **Discard** and **Reset**, to make the display run at its exact refresh rate. Full guide:
+  [display calibration](display-calibration.md).
 
 ## Advanced
 
@@ -128,7 +131,8 @@ pocknix-ssh status                         # SSH on or off (sudo pocknix-ssh on|
 pocknix-share status                       # file sharing (sudo pocknix-share off)
 pocknix-roms-init --where                  # the ROMs folder (pocknix-roms-init --roms <dir>)
 pocknix-desktop-select list                # desktops; pocknix-desktop-select <name>
-pocknix-gamepad-calibration status --json  # calibration state
+pocknix-gamepad-calibration status --json  # controller calibration state
+pocknix-panel-calibration status --json    # display calibration state
 sudo pocknix-update-abl                    # bootloader (Advanced)
 pocknix-base status                        # locked or rolling
 ```
