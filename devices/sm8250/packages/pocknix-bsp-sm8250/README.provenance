@@ -80,3 +80,19 @@ Ours:
   - vtdr6130.oled.lua (Visionox RP5 / Flip 2) is ours: armada profiles neither
 
 Last synced: 2026-11-11.
+
+
+# alsa-ucm and amp recovery (Xiaomi Mi Pad 5 Pro)
+
+Source: postmarketOS device-xiaomi-elish alsa-ucm-conf/Xiaomi/elish (elish.conf, HiFi.conf),
+hand-ported into usr/share/alsa/ucm2/. The CS35L41 power-cycle recovery comes from the
+xiaomi-mipad5pro-archlinuxarm bring-up.
+
+Ours:
+  - CS35L41 digital gain 817 (0 dB) and analog 18, matched to Lineage's mixer setting;
+    PipeWire does software volume, digital 0 dB keeps the limiter from clipping in the codec
+  - amp-powercycle stops the deck user's audio stack, cycles autosuspend, and verifies with
+    an all-zero playback; speaker protection firmware stays enabled
+  - SLPI stay-off, WLAN rfkill sleep hook and hidp module are board-gated scripts in this BSP
+
+Last synced: 2026-12-16.

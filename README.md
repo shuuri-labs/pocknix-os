@@ -32,6 +32,7 @@
 | Retroid Pocket Mini / Mini V2 | SM8250 | 🗓️ Planned |
 | Retroid Pocket Flip 2 | SM8250 | ✅ Supported |
 | Retroid Pocket 5 | SM8250 | ✅ Supported |
+| Xiaomi Mi Pad 5 Pro | SM8250 | 🧪 Beta |
 | Retroid Pocket 6 | SM8550 | ✅ Supported |
 | Retroid Pocket Nova | SM8550 | ✅ Supported |
 | AYN Odin 2 | SM8550 | ✅ Supported |

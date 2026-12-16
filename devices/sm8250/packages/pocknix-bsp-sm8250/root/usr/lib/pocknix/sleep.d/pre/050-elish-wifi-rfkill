@@ -1,0 +1,18 @@
+#!/bin/sh
+# pocknix-sm8250-sleep pre: soft-block WLAN rfkill on Xiaomi elish while suspended.
+# QCA6390 without CNSS2/ADSP handoff keeps the radio powered through s2idle; remember
+# only the radios this hook changed so resume restores the same state.
+case "$(cat /proc/device-tree/model 2>/dev/null | tr -d '\0')" in
+  "Xiaomi Mi Pad 5 Pro"*) ;;
+  *) exit 0 ;;
+esac
+state=/run/pocknix/elish-wifi-sleep
+mkdir -p /run/pocknix
+: >"$state"
+for r in /sys/class/rfkill/rfkill*; do
+  [ "$(cat "$r/type" 2>/dev/null)" = wlan ] || continue
+  [ "$(cat "$r/soft" 2>/dev/null)" = 1 ] && continue
+  basename "$r" >>"$state"
+  echo 1 >"$r/soft" 2>/dev/null || :
+done
+exit 0

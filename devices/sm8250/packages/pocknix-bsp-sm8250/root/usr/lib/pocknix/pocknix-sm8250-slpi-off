@@ -1,0 +1,24 @@
+#!/bin/sh
+# pocknix-sm8250-slpi-off — keep the crash-looping SLPI sensor DSP stopped on Xiaomi elish.
+# Nothing on mainline uses it, and its firmware restarts every ~40 s; stop it once boot
+# reaches it and disable remoteproc recovery. No-op on other SM8250 boards.
+case "$(cat /proc/device-tree/model 2>/dev/null | tr -d '\0')" in
+  "Xiaomi Mi Pad 5 Pro"*) ;;
+  *) exit 0 ;;
+esac
+
+i=0
+while [ "$i" -lt 60 ]; do
+  for r in /sys/class/remoteproc/remoteproc*; do
+    [ -e "$r/name" ] || continue
+    [ "$(cat "$r/name" 2>/dev/null)" = slpi ] || continue
+    echo disabled >"$r/recovery" 2>/dev/null || :
+    echo stop >"$r/state" 2>/dev/null || :
+    echo "pocknix-sm8250-slpi-off: slpi stopped"
+    exit 0
+  done
+  i=$((i + 1))
+  sleep 1
+done
+echo "pocknix-sm8250-slpi-off: no slpi remoteproc after 60s"
+exit 0

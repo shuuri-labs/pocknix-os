@@ -1,0 +1,13 @@
+[Unit]
+Description=pocknix sm8250 CS35L41 amplifier power cycle (Xiaomi elish)
+After=sound.target pocknix-session.service
+ConditionPathExists=/sys/bus/i2c/devices/1-0040/power/runtime_status
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/pocknix/pocknix-sm8250-amp-powercycle
+TimeoutStartSec=300
+
+[Install]
+WantedBy=graphical.target

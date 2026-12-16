@@ -1,0 +1,10 @@
+#!/bin/sh
+# pocknix-sm8250-sleep post: restore only the WLAN rfkill radios changed by the pre hook.
+state=/run/pocknix/elish-wifi-sleep
+[ -f "$state" ] || exit 0
+while read -r n; do
+  [ -n "$n" ] || continue
+  [ -w "/sys/class/rfkill/$n/soft" ] && echo 0 >"/sys/class/rfkill/$n/soft" 2>/dev/null
+done <"$state"
+rm -f "$state"
+exit 0

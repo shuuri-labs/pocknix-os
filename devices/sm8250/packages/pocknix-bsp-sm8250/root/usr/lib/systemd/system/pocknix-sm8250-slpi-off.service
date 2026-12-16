@@ -1,0 +1,13 @@
+[Unit]
+Description=pocknix sm8250: keep the sensor DSP (SLPI) stopped (Xiaomi elish)
+After=sysinit.target local-fs.target
+Before=multi-user.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/pocknix/pocknix-sm8250-slpi-off
+TimeoutStartSec=75
+
+[Install]
+WantedBy=multi-user.target

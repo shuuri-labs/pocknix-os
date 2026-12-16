@@ -2,13 +2,13 @@
 # model and the input maps are model-gated, so a new board needs no new package.
 pkgname=pocknix-bsp-sm8250
 pkgver=0.1.0
-pkgrel=34
-pkgdesc="pocknix board support: SM8250 family (RP5, RP Flip 2) — runtime board dispatch, input maps, audio UCM, wake quirks"
+pkgrel=35
+pkgdesc="pocknix board support: SM8250 family (RP5, RP Flip 2, Mi Pad 5 Pro) — runtime board dispatch, input maps, audio UCM, wake quirks"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
 license=('GPL-2.0-or-later')
-# An older bsp-common has no OpenABL boot-file writer for the kernel-cmdline shipped here.
-depends=('pocknix-bsp-common>=0.1.0-37')
+# An older bsp-common has neither the boot-style dispatch nor the Android boot-image writer for elish.
+depends=('pocknix-bsp-common>=0.1.0-49' 'pocknix-firmware-sm8250')
 install=pocknix-bsp-sm8250.install
 # Exactly one device BSP may be installed (wrong-device guard for a shared repo).
 provides=('pocknix-bsp')

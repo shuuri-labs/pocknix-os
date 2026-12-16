@@ -10,7 +10,8 @@
 # live on the RP5). Heal: once the adsp remoteproc is running, reload the modular
 # LPASS drivers whose devices are still unbound until the RetroidPocket card
 # appears. Requires the macros built =m (kernel/sm8250/config-delta).
-card_up() { grep -q RetroidPocket /proc/asound/cards 2>/dev/null; }
+card_up()    { grep -q RetroidPocket /proc/asound/cards 2>/dev/null; }
+elish_card() { grep -q 'Xiaomi Mi Pad 5 Pro' /proc/asound/cards 2>/dev/null; }
 bound()   { [ -e "/sys/bus/platform/devices/$1/driver" ]; }
 reload()  { modprobe -r "$1" 2>/dev/null; modprobe "$1" 2>/dev/null; }
 
@@ -43,6 +44,11 @@ done
 
 try=0
 until card_up || [ "$try" -ge 15 ]; do
+  # elish's CS35L41 amps use the default TDM path; its own power-cycle unit owns them.
+  if elish_card; then
+    echo "audio-heal: elish card up"
+    exit 0
+  fi
   sleep 2
   bound 33c0000.pinctrl || reload pinctrl_sm8250_lpass_lpi
   bound 3370000.codec   || reload snd_soc_lpass_va_macro
@@ -55,6 +61,8 @@ done
 if card_up; then
   apply_gains
   echo "audio-heal: RetroidPocket card up (retries: ${try}); gains planted"
+elif elish_card; then
+  echo "audio-heal: elish card up"
 else
   echo "audio-heal: card still absent after ${try} retries" >&2
 fi

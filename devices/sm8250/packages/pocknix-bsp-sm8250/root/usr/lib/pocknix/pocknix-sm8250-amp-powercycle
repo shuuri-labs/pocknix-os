@@ -1,0 +1,77 @@
+#!/bin/bash
+# pocknix-sm8250-amp-powercycle — recover the eight CS35L41 amps after a cold boot on elish.
+#
+# cs35l41_global_enable() times out waiting for PUP_DONE when an amp was powered before it
+# ever hibernated, and every later playback keeps failing; one real codec power cycle with
+# the card released recovers it. Stop the deck user's audio stack, drop autosuspend delay to
+# 0 so the amps hibernate, restart the stack, then verify with silence that the enable path
+# logs no new timeout. Speaker protection firmware stays enabled and gains are untouched.
+set -u
+
+user="${POCKNIX_AUDIO_USER:-deck}"
+attempts="${POCKNIX_AMP_ATTEMPTS:-4}"
+amps=(/sys/bus/i2c/devices/{1,3}-004{0,1,2,3})
+services=(pipewire.socket pipewire-pulse.socket wireplumber.service)
+
+[ "$(id -u)" = 0 ] || { echo "pocknix-sm8250-amp-powercycle: run as root" >&2; exit 1; }
+if [ ! -e "${amps[0]}/power/runtime_status" ]; then
+  echo "pocknix-sm8250-amp-powercycle: no CS35L41 amps on this board"
+  exit 0
+fi
+id -u "${user}" >/dev/null 2>&1 || { echo "pocknix-sm8250-amp-powercycle: no user ${user}" >&2; exit 1; }
+
+runtime="/run/user/$(id -u "${user}")"
+i=0
+until [ -S "${runtime}/pipewire-0" ] || [ "${i}" -ge 90 ]; do
+  i=$((i + 1))
+  sleep 1
+done
+if [ ! -S "${runtime}/pipewire-0" ]; then
+  echo "pocknix-sm8250-amp-powercycle: ${user} has no PipeWire yet; restart this unit after login"
+  exit 0
+fi
+
+as_user() { runuser -u "${user}" -- env XDG_RUNTIME_DIR="${runtime}" "$@"; }
+user_units() {
+  as_user systemctl --user "$1" "${services[@]}" >/dev/null 2>&1 || :
+}
+timeouts_since() {
+  journalctl -k -b --no-pager | tail -n +"$(($1 + 1))" | grep -c 'Enable(1) failed' || :
+}
+speaker_sink() {
+  as_user pw-cli ls Node 2>/dev/null | grep -q 'HiFi__Speaker__sink'
+}
+silence() {
+  as_user timeout 2 pw-cat --playback --raw --rate 48000 --channels 2 \
+    --format s16 /dev/zero >/dev/null 2>&1 || :
+}
+enable_ok() {
+  local mark
+  mark="$(journalctl -k -b --no-pager | wc -l)"
+  silence
+  sleep 1
+  [ "$(timeouts_since "${mark}")" = 0 ]
+}
+cycle() {
+  local d n
+  for d in "${amps[@]}"; do printf '0\n' >"${d}/power/autosuspend_delay_ms" 2>/dev/null || :; done
+  user_units stop
+  sleep 2
+  for d in "${amps[@]}"; do printf '3000\n' >"${d}/power/autosuspend_delay_ms" 2>/dev/null || :; done
+  user_units start
+  for n in $(seq 1 20); do
+    speaker_sink && break
+    sleep 1
+  done
+}
+
+for ((attempt = 1; attempt <= attempts; attempt++)); do
+  if speaker_sink && enable_ok; then
+    echo "pocknix-sm8250-amp-powercycle: amplifier enable OK on attempt ${attempt} ($(timeouts_since 0) timeouts this boot)"
+    exit 0
+  fi
+  echo "pocknix-sm8250-amp-powercycle: enable still failing (attempt ${attempt}/${attempts}), cycling codec"
+  cycle
+done
+echo "pocknix-sm8250-amp-powercycle: giving up after ${attempts} attempts ($(timeouts_since 0) timeouts this boot)" >&2
+exit 1

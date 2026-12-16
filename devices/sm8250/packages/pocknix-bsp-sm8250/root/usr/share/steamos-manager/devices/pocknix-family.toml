@@ -15,6 +15,12 @@ variant       = "RPFlip2"
 friendly_name = "Retroid Pocket Flip2"
 
 [[device]]
+dt.compatible = "xiaomi,elish"
+device        = "pocknix_elish"
+variant       = "MiPad5Pro"
+friendly_name = "Xiaomi Mi Pad 5 Pro"
+
+[[device]]
 dt.compatible = "qcom,sm8250"
 device        = "pocknix_sm8250"
 variant       = "SM8250"

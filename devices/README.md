@@ -24,7 +24,7 @@ Current families:
   Thor, which has its own (its extra AYN key).
 * **sm8750** (community-maintained): AYN Odin 3; RSInput MCU gamepad, s2idle
   pinned in the kernel cmdline, AYN-Odin3 audio UCM.
-* **sm8250**: Retroid Pocket 5, Retroid Pocket Flip 2; each also as a Visionox-panel revision (separate `-visionox` dtb + board conf, picked by its own entry in OpenABL's Device model menu).
+* **sm8250**: Retroid Pocket 5, Retroid Pocket Flip 2; each also as a Visionox-panel revision (separate `-visionox` dtb + board conf, picked by its own entry in OpenABL's Device model menu). Also Xiaomi Mi Pad 5 Pro (CSOT / BOE dtb + board conf), which boots from the stock Xiaomi ABL rather than OpenABL: `boot_b` carries an Android boot image and root is the `linux` partition.
 
 The first board a bullet names is the family's fallback: it must be the first `boards/models`
 row, which an unknown or absent model gets (`make check` pins the two together).
