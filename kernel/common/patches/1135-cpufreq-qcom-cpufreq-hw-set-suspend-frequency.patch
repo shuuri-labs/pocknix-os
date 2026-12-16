@@ -1,0 +1,30 @@
+From a1190a326d843db6c001a894ab2564c2bbc5c481 Mon Sep 17 00:00:00 2001
+From: Neil Armstrong <neil.armstrong@linaro.org>
+Date: Fri, 6 Mar 2026 18:44:25 +0100
+Subject: [PATCH] cpufreq: qcom-cpufreq-hw: set suspend frequency
+
+Signed-off-by: Neil Armstrong <neil.armstrong@linaro.org>
+---
+ drivers/cpufreq/qcom-cpufreq-hw.c | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/drivers/cpufreq/qcom-cpufreq-hw.c b/drivers/cpufreq/qcom-cpufreq-hw.c
+index 874ff3fb9d978b..e0c289c2c41c26 100644
+--- a/drivers/cpufreq/qcom-cpufreq-hw.c
++++ b/drivers/cpufreq/qcom-cpufreq-hw.c
+@@ -297,6 +297,7 @@ static int qcom_cpufreq_hw_read_lut(struct device *cpu_dev,
+ 
+ 	table[i].frequency = CPUFREQ_TABLE_END;
+ 	policy->freq_table = table;
++	policy->suspend_freq = table[0].frequency;
+ 	dev_pm_opp_set_sharing_cpus(cpu_dev, policy->cpus);
+ 
+ 	return 0;
+@@ -621,6 +622,7 @@ static struct cpufreq_driver cpufreq_qcom_hw_driver = {
+ 	.name		= "qcom-cpufreq-hw",
+ 	.ready		= qcom_cpufreq_ready,
+ 	.set_boost	= cpufreq_boost_set_sw,
++	.suspend	= cpufreq_generic_suspend,
+ };
+ 
+ static unsigned long qcom_cpufreq_hw_recalc_rate(struct clk_hw *hw, unsigned long parent_rate)

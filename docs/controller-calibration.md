@@ -6,7 +6,7 @@ travel, then sets the controller driver to match. It stays in use after a restar
 
 ## In Pocknix Tools
 
-Open **Pocknix Tools** (game or desktop mode) and go to **Controller**.
+Open **Pocknix Tools** (game or desktop mode) and go to **Calibration**.
 
 - **Live readings**: the bars show what the sticks and triggers report right now. A stick at
   rest should read about 0, a full push about 100 (or -100 the other way), and a trigger 0% to
@@ -15,7 +15,7 @@ Open **Pocknix Tools** (game or desktop mode) and go to **Controller**.
   hold it, then let go, and press each trigger all the way in, then let go. Each step moves on
   by itself once the reading has held still for a moment.
   - Your controller is paused for Steam while the steps run, so it can't control Pocknix Tools
-    either: tap **Cancel** on the screen to stop. Cancelling, leaving the Controller page or
+    either: tap **Cancel** on the screen to stop. Cancelling, leaving the Calibration page or
     closing Pocknix Tools puts everything back as it was.
 - **Save** or **Discard**: when the steps are done, the new calibration is already in use and
   the readings show the result. Check the sticks and triggers, then **Save** to keep it, or

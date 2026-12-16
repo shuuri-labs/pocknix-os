@@ -1,0 +1,4 @@
+# Strict mode syncs the SMMU TLB on every DMA unmap; DMA-FQ batches the flushes, at the cost of a
+# device reaching a just-unmapped page until the next flush. Undoing it needs a reboot without this rule.
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x17cb", ATTR{device}=="0x1107", ATTR{iommu_group/type}="DMA-FQ"
+ACTION=="add", SUBSYSTEM=="platform", KERNEL=="1d84000.ufshc", ATTR{iommu_group/type}="DMA-FQ"

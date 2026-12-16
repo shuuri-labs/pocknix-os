@@ -1,0 +1,9 @@
+// Promptless pkexec of pocknix-panel-calibration for wheel: it writes only the panel's frame
+// length and its saved calibration.
+polkit.addRule(function(action, subject) {
+    if (!subject.isInGroup("wheel")) { return; }
+    if (action.id == "org.freedesktop.policykit.exec" &&
+        action.lookup("program") == "/usr/bin/pocknix-panel-calibration") {
+        return polkit.Result.YES;
+    }
+});

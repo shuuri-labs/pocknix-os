@@ -1,0 +1,811 @@
+#!/usr/bin/python3
+"""pocknix-panel-calibration - tune a command-mode panel's frame length so it refreshes at, or just
+above, its nominal rate. Panels opt in by exposing frame_len_<rate> on their mipi-dsi device.
+
+  rate                       the panel's measured refresh rate, one JSON object
+  status --json              the panel, its configured rates and their values (no root)
+  calibrate [RATE]           session: tune automatically, then wait for commands on stdin
+  step [RATE] faster|slower  session: move the value by one, then wait for commands on stdin
+                             stdin: faster, slower, calibrate, save, discard; any other line =
+                             heartbeat. EOF, a signal, or piped stdin silent for 3 s = discard.
+  discard                    put back the value a killed session left live
+  reset [RATE]               drop the saved value, back to this boot's driver default
+  apply [DEVPATH]            record this boot's defaults, then write the saved values (udev)
+
+RATE defaults to POCKNIX_PANEL_REFRESH; POCKNIX_PANEL_CALIBRATE_EXTRA lists more. A rate is only
+tuned while the panel runs at it. Only save and reset change the conf; everything else that
+ends a session puts back the value it started with.
+Sessions print POCKNIX:{json} events. Exit: 0 done, 1 error, 2 usage, 3 a session is running.
+"""
+
+import ctypes
+import errno
+import fcntl
+import glob
+import json
+import os
+import signal
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+CONF = Path("/etc/pocknix/panel-calibration.conf")
+# root-only: root acts on these files, and /run/pocknix is writable by deck
+STATE = Path("/run/pocknix-panel-calibration")
+DEFAULTS = STATE / "defaults"
+# the start value of a session that has written, for `discard` after a kill
+PENDING = STATE / "pending"
+# held by sessions, reset and discard; the kernel releases it however the holder dies
+LOCK = STATE / "lock"
+PANELS = "/sys/bus/mipi-dsi/devices/*"
+
+# Just above nominal, never below. ICNA3520 panels turn the picture gray past about +0.11%.
+WINDOW_LOW = 1.0001
+WINDOW_HIGH = 1.0008
+# The panel itself wanders about 0.03 Hz, so a longer sample gains nothing.
+SAMPLE_S = 1.0
+# the frame being scanned out when B1 lands still has the old length
+SETTLE_S = 0.2
+PROBE_STEP = 20
+# readings a run may take after the solve; it can bounce between two neighbours
+READINGS = 12
+# below this the probe did not reach the panel being measured
+MIN_PROBE_HZ = 0.05
+STEADY_HZ = 0.1
+# a sample this far from the model's prediction is a modeset or DPMS, not the probe
+JUMP_HZ = 0.5
+GATE_HZ = 1.0
+# the compositor takes the display over in the first seconds after boot
+BOOT_SETTLE_S = 30
+# A frozen app keeps stdin open; a terminal has Ctrl+C instead.
+WATCHDOG_S = 3.0
+
+DRM_IOCTL_WAIT_VBLANK = 0xC018643A
+DRM_IOCTL_MODE_GETRESOURCES = 0xC04064A0
+DRM_IOCTL_MODE_GETENCODER = 0xC01464A6
+DRM_IOCTL_MODE_GETCONNECTOR = 0xC05064A7
+VBLANK_RELATIVE = 0x1
+VBLANK_HIGH_CRTC_SHIFT = 1
+VBLANK_HIGH_CRTC_MASK = 0x3E
+MODEINFO_SIZE = 68
+
+
+class Cancelled(Exception):
+    pass
+
+
+class Failed(Exception):
+    def __init__(self, text, code=1):
+        super().__init__(text)
+        self.code = code
+
+
+# A signal only asks: raising from the handler could cut a restore short.
+STOP = threading.Event()
+
+
+def _stop(_sig, _frame):
+    STOP.set()
+
+
+def emit(data):
+    try:
+        sys.stdout.write("POCKNIX:" + json.dumps(data, separators=(",", ":")) + "\n")
+        sys.stdout.flush()
+    except OSError:
+        # The app went away: same as closing stdin. Else the exit-time flush reports the pipe.
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+        os.close(devnull)
+        raise Cancelled()
+
+
+# --- the maths (pure, covered by --selftest) -----------------------------------------------
+
+def window(nominal):
+    return nominal * WINDOW_LOW, nominal * WINDOW_HIGH
+
+
+def fit(p0, p1):
+    """(a, b) with 1 / rate = a + b * value through two (value, rate) points."""
+    (v0, r0), (v1, r1) = p0, p1
+    b = (1 / r1 - 1 / r0) / (v1 - v0)
+    return 1 / r0 - b * v0, b
+
+
+def predict(model, value):
+    a, b = model
+    return 1 / (a + b * value)
+
+
+def solve(model, nominal):
+    """The value the model puts nearest the middle of the window."""
+    low, high = window(nominal)
+    a, b = model
+    exact = (2 / (low + high) - a) / b
+    return round(exact)
+
+
+def faster_step(model):
+    """+1 or -1: the direction that raises the rate."""
+    return -1 if model[1] > 0 else 1
+
+
+def nudge(value, rate, nominal, faster):
+    """The next value to try, or None when rate is in the window."""
+    low, high = window(nominal)
+    if rate < low:
+        return value + faster
+    if rate > high:
+        return value - faster
+    return None
+
+
+def settled(readings, nominal):
+    """Both of the last two readings at one value inside the window: one alone too often passes a
+    value whose average is just under it."""
+    low, high = window(nominal)
+    return len(readings) >= 2 and all(low <= r <= high for r in readings[-2:])
+
+
+def parse_conf(text):
+    """{(compatible, attr): value} from `<compatible> <attr>=<value>` lines."""
+    values = {}
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) != 2 or line.startswith("#"):
+            continue
+        attr, sep, value = parts[1].partition("=")
+        if sep and attr.startswith("frame_len_") and value.isdecimal():
+            values[(parts[0], attr)] = int(value)
+    return values
+
+
+def format_conf(values):
+    lines = ["# Written by pocknix-panel-calibration: panel frame lengths, written back when the panel binds."]
+    lines += [f"{c} {a}={v}" for (c, a), v in sorted(values.items())]
+    return "\n".join(lines) + "\n"
+
+
+def parse_rates(refresh, extra):
+    rates = []
+    for word in f"{refresh} {extra}".replace(",", " ").split():
+        if word.isdecimal() and int(word) not in rates:
+            rates.append(int(word))
+    return rates
+
+
+# --- files ---------------------------------------------------------------------------------
+
+def atomically_write(path, text):
+    path.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, path)
+    finally:
+        try:
+            os.unlink(tmp)
+        except FileNotFoundError:
+            pass
+
+
+def read_conf():
+    try:
+        return parse_conf(CONF.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, UnicodeDecodeError) as error:
+        raise Failed(f"Could not read the saved calibration: {error}")
+
+
+def read_defaults():
+    """{(device, attr): value}"""
+    values = {}
+    try:
+        text = DEFAULTS.read_text(encoding="utf-8")
+    except OSError:
+        return values
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) == 3 and parts[2].isdecimal():
+            values[(parts[0], parts[1])] = int(parts[2])
+    return values
+
+
+def record_defaults(panel):
+    """Before anything writes in a boot the attributes hold the driver's defaults."""
+    known = read_defaults()
+    new = [f"{panel.name} {a} {panel.read(a)}\n" for a in panel.attrs if (panel.name, a) not in known]
+    if new:
+        STATE.mkdir(mode=0o755, exist_ok=True)
+        with open(DEFAULTS, "a", encoding="utf-8") as f:
+            f.writelines(new)
+
+
+# --- the panel and the board ---------------------------------------------------------------
+
+class Panel:
+    def __init__(self, path):
+        self.path = Path(path)
+        self.name = self.path.name
+        self.attrs = sorted(p.name for p in self.path.glob("frame_len_*")
+                            if p.name[len("frame_len_"):].isdecimal())
+        try:
+            raw = (self.path / "of_node" / "compatible").read_bytes()
+            self.compatible = raw.split(b"\0")[0].decode() or "unknown"
+        except OSError:
+            self.compatible = "unknown"
+
+    def read(self, attr):
+        return int((self.path / attr).read_text().strip())
+
+    def write(self, attr, value):
+        """False when the driver refuses the value (out of its range)."""
+        try:
+            fd = os.open(self.path / attr, os.O_WRONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(f"{value}\n")
+        except OSError as error:
+            if error.errno == errno.EINVAL:
+                return False
+            raise Failed(f"Could not change the display's setting: {error.strerror}")
+        return True
+
+
+def panels():
+    found = []
+    for path in sorted(glob.glob(PANELS)):
+        panel = Panel(path)
+        if panel.attrs:
+            found.append(panel)
+    return found
+
+
+def board():
+    """(rates, output) from the runtime contract."""
+    script = ('for _dc in /usr/lib/pocknix/device.conf /etc/pocknix/device.conf; do '
+              '[ -r "${_dc}" ] && . "${_dc}"; done; '
+              'printf "%s\\n%s\\n%s\\n" "${POCKNIX_PANEL_REFRESH}" "${POCKNIX_PANEL_CALIBRATE_EXTRA}" '
+              '"${POCKNIX_PANEL_OUTPUT}"')
+    try:
+        out = subprocess.run(["/bin/bash", "-c", script], capture_output=True, text=True,
+                             timeout=10).stdout.split("\n")
+    except (OSError, subprocess.TimeoutExpired):
+        return [], ""
+    out += ["", "", ""]
+    return parse_rates(out[0], out[1]), out[2].strip()
+
+
+# --- DRM -----------------------------------------------------------------------------------
+
+def address(buffer):
+    return ctypes.addressof(ctypes.c_char.from_buffer(buffer))
+
+
+def crtc_index(fd, connector_id):
+    """The index of the CRTC driving the connector, or None when it is off."""
+    # one mode slot: with none the kernel takes the call for a forced probe
+    modes = bytearray(MODEINFO_SIZE)
+    buf = bytearray(struct.pack("4Q12I", 0, address(modes), 0, 0,
+                                1, 0, 0, 0, connector_id, 0, 0, 0, 0, 0, 0, 0))
+    fcntl.ioctl(fd, DRM_IOCTL_MODE_GETCONNECTOR, buf)
+    encoder_id = struct.unpack_from("I", buf, 44)[0]
+    if not encoder_id:
+        return None
+    buf = bytearray(struct.pack("5I", encoder_id, 0, 0, 0, 0))
+    fcntl.ioctl(fd, DRM_IOCTL_MODE_GETENCODER, buf)
+    crtc_id = struct.unpack_from("I", buf, 8)[0]
+    if not crtc_id:
+        return None
+    buf = bytearray(64)
+    fcntl.ioctl(fd, DRM_IOCTL_MODE_GETRESOURCES, buf)
+    count = struct.unpack_from("I", buf, 36)[0]
+    crtcs = bytearray(4 * max(count, 1))
+    buf = bytearray(struct.pack("4Q8I", 0, address(crtcs), 0, 0, 0, count, 0, 0, 0, 0, 0, 0))
+    fcntl.ioctl(fd, DRM_IOCTL_MODE_GETRESOURCES, buf)
+    ids = list(struct.unpack_from(f"{count}I", crtcs))
+    return ids.index(crtc_id) if crtc_id in ids else None
+
+
+class Display:
+    """The CRTC scanning out to the panel's connector."""
+
+    def __init__(self, output):
+        pattern = f"/sys/class/drm/card*-{output}" if output else "/sys/class/drm/card*-DSI-*"
+        denied = False
+        for conn in sorted(glob.glob(pattern)):
+            try:
+                connector_id = int(Path(conn, "connector_id").read_text())
+                fd = os.open(f"/dev/dri/{Path(conn).name.split('-')[0]}", os.O_RDWR | os.O_CLOEXEC)
+            except PermissionError:
+                denied = True
+                continue
+            except (OSError, ValueError):
+                continue
+            try:
+                pipe = crtc_index(fd, connector_id)
+            except OSError:
+                pipe = None
+            if pipe is not None:
+                self.fd, self.pipe = fd, pipe
+                return
+            os.close(fd)
+        raise Failed("No access to the display: run this with sudo" if denied else "The display is off")
+
+    def close(self):
+        os.close(self.fd)
+
+    def wait(self):
+        kind = VBLANK_RELATIVE | ((self.pipe << VBLANK_HIGH_CRTC_SHIFT) & VBLANK_HIGH_CRTC_MASK)
+        buf = bytearray(struct.pack("IIqq", kind, 1, 0, 0))
+        fcntl.ioctl(self.fd, DRM_IOCTL_WAIT_VBLANK, buf)
+        _, seq, sec, usec = struct.unpack("IIqq", buf)
+        return seq, sec + usec / 1e6, time.monotonic()
+
+    def measure(self, settle=SETTLE_S, check=lambda: None):
+        """(Hz from vblank sequence numbers and timestamps, Hz against our own clock)."""
+        # back to back: an idle command-mode vblank count catches up from kickoffs, not refreshes
+        try:
+            time.sleep(settle)
+            s0, t0, w0 = s1, t1, w1 = self.wait()
+            while w1 - w0 < SAMPLE_S:
+                check()
+                s1, t1, w1 = self.wait()
+        except OSError:
+            raise Failed("The display turned off")
+        if s1 == s0 or t1 <= t0:
+            raise Failed("The display could not be measured: try again")
+        frames = (s1 - s0) & 0xFFFFFFFF
+        return frames / (t1 - t0), frames / (w1 - w0)
+
+
+# --- sessions ------------------------------------------------------------------------------
+
+class Input:
+    """Lines from stdin; EOF is the discard."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.lines = []
+        self.eof = False
+        self.last = time.monotonic()
+        self.tty = sys.stdin.isatty()
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self):
+        for raw in sys.stdin:
+            with self.lock:
+                self.lines.append(raw.strip())
+                self.last = time.monotonic()
+        with self.lock:
+            self.eof = True
+
+    def take(self):
+        with self.lock:
+            lines, self.lines = self.lines, []
+            return lines, self.eof
+
+    def gone(self):
+        with self.lock:
+            silent = time.monotonic() - self.last
+            return self.eof or (not self.tty and silent > WATCHDOG_S)
+
+
+def lock_or_busy():
+    STATE.mkdir(mode=0o755, exist_ok=True)
+    fd = os.open(LOCK, os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o644)
+    # a racing `status` holds it shared for a moment
+    for _ in range(3):
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return fd
+        except BlockingIOError:
+            time.sleep(0.05)
+    os.close(fd)
+    raise Failed("A display calibration is already running", 3)
+
+
+def running():
+    try:
+        fd = os.open(LOCK, os.O_RDONLY | os.O_CLOEXEC)
+    except OSError:
+        return False
+    try:
+        fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        return False
+    except BlockingIOError:
+        return True
+    finally:
+        os.close(fd)
+
+
+def restore_pending():
+    """Put back what a killed session left live. True if there was something."""
+    try:
+        parts = PENDING.read_text(encoding="utf-8").split()
+    except OSError:
+        return False
+    if len(parts) == 3 and parts[2].isdecimal():
+        for panel in panels():
+            if panel.name == parts[0] and parts[1] in panel.attrs:
+                panel.write(parts[1], int(parts[2]))
+    PENDING.unlink(missing_ok=True)
+    return True
+
+
+def need_root():
+    if os.geteuid() != 0:
+        raise Failed("must run as root (pkexec pocknix-panel-calibration ...)")
+
+
+def need_panel():
+    found = panels()
+    if not found:
+        raise Failed("This display can't be calibrated")
+    return found[0]
+
+
+def pick_rate(panel, rates, arg):
+    if arg is None:
+        if not rates:
+            raise Failed("This device has no refresh rate set up for calibration")
+        rate = rates[0]
+    elif arg.isdecimal() and int(arg) in rates:
+        rate = int(arg)
+    else:
+        raise Failed(f"{arg} is not a refresh rate this device can calibrate", 2)
+    attr = f"frame_len_{rate}"
+    if attr not in panel.attrs:
+        raise Failed(f"This display can't be calibrated at {rate} Hz")
+    return rate, attr
+
+
+class Session:
+    def __init__(self, panel, attr, nominal, display, stdin):
+        self.panel, self.attr, self.nominal = panel, attr, nominal
+        self.display, self.stdin = display, stdin
+        self.start = panel.read(attr)
+        self.value = self.start
+        self.rate = None
+        self.marked = False
+
+    def check(self):
+        if STOP.is_set() or self.stdin.gone():
+            raise Cancelled()
+
+    def measure(self):
+        self.check()
+        hz = self.display.measure(check=self.check)[0]
+        self.check()
+        return hz
+
+    def write(self, value):
+        if not self.marked:
+            # mark first: a kill between the two still leaves `discard` something to undo
+            atomically_write(PENDING, f"{self.panel.name} {self.attr} {self.start}\n")
+            self.marked = True
+        ok = self.panel.write(self.attr, value)
+        if ok:
+            self.value = value
+        return ok
+
+    def gate(self):
+        hz = self.measure()
+        if abs(hz - self.nominal) > GATE_HZ:
+            raise Failed(f"Set the display to {self.nominal} Hz first. It is running at {hz:.2f} Hz.")
+        return hz
+
+    def calibrate(self):
+        before = self.gate()
+        again = self.measure()
+        if abs(again - before) > STEADY_HZ:
+            raise Failed("The refresh rate is not steady yet: try again in a moment")
+        first = before
+        before = (before + again) / 2
+        emit({"phase": "measuring", "hz": round(before, 3), "value": self.value})
+        low, high = window(self.nominal)
+        base = self.value
+        if settled([first, again], self.nominal):
+            self.rate = before
+            emit({"phase": "result", "before": round(before, 3), "hz": round(before, 3),
+                  "value": base, "start": self.start, "hz_per_unit": None})
+            return
+        # probe toward the target first: frame length is lines per frame, so lower is faster
+        toward = -PROBE_STEP if before < low else PROBE_STEP
+        probe = None
+        for step in (toward, toward // 2, toward // 4, -toward):
+            if self.write(base + step):
+                probe = base + step
+                break
+        if probe is None:
+            raise Failed("The display did not accept any test setting")
+        probe_hz = self.measure()
+        if abs(probe_hz - before) < MIN_PROBE_HZ:
+            raise Failed("Changing the setting had no effect on the display")
+        model = fit((base, before), (probe, probe_hz))
+        per_unit = abs(probe_hz - before) / abs(probe - base)
+        faster = faster_step(model)
+        value = solve(model, self.nominal)
+        readings = {}
+        for _ in range(READINGS):
+            if not self.write(value):
+                raise Failed(f"This display's settings don't reach {self.nominal} Hz")
+            hz = self.measure()
+            if abs(hz - predict(model, value)) > JUMP_HZ:
+                raise Failed("The refresh rate jumped during calibration: try again")
+            readings.setdefault(value, []).append(hz)
+            if settled(readings[value], self.nominal):
+                hz = sum(readings[value][-2:]) / 2
+                self.rate = hz
+                emit({"phase": "result", "before": round(before, 3), "hz": round(hz, 3),
+                      "value": value, "start": self.start, "hz_per_unit": round(per_unit, 4)})
+                return
+            following = nudge(value, hz, self.nominal, faster)
+            if following is not None:
+                value = following
+        raise Failed("The refresh rate did not settle: try again, or use Faster and Slower")
+
+    def step(self, direction):
+        if self.rate is None:
+            self.rate = self.gate()
+            emit({"phase": "measuring", "hz": round(self.rate, 3), "value": self.value})
+        new = self.value - 1 if direction == "faster" else self.value + 1
+        limit = not self.write(new)
+        hz = self.measure()
+        if abs(hz - self.rate) > JUMP_HZ:
+            raise Failed("The refresh rate jumped: try again")
+        self.rate = hz
+        emit({"phase": "stepped", "value": self.value, "start": self.start,
+              "hz": round(hz, 3), "limit": limit})
+
+    def save(self):
+        values = read_conf()
+        key = (self.panel.compatible, self.attr)
+        if read_defaults().get((self.panel.name, self.attr)) == self.value:
+            values.pop(key, None)
+        else:
+            values[key] = self.value
+        try:
+            atomically_write(CONF, format_conf(values))
+        except OSError as error:
+            raise Failed(f"Could not save the calibration: {error.strerror}")
+        self.start = self.value
+
+    def restore(self):
+        if self.value != self.start:
+            self.panel.write(self.attr, self.start)
+            self.value = self.start
+        if self.marked:
+            PENDING.unlink(missing_ok=True)
+
+    def wait(self):
+        """Commands until save (True) or discard (False)."""
+        while True:
+            lines, eof = self.stdin.take()
+            for line in lines:
+                if line == "save":
+                    return True
+                if line == "discard":
+                    return False
+                if line in ("faster", "slower"):
+                    self.step(line)
+                elif line == "calibrate":
+                    self.calibrate()
+            if eof or STOP.is_set() or self.stdin.gone():
+                return False
+            time.sleep(0.05)
+
+
+def run_session(rate_arg, first):
+    need_root()
+    panel = need_panel()
+    rates, output = board()
+    nominal, attr = pick_rate(panel, rates, rate_arg)
+    lock = lock_or_busy()
+    try:
+        restore_pending()
+        record_defaults(panel)
+        try:
+            with open("/proc/uptime") as f:
+                if float(f.read().split()[0]) < BOOT_SETTLE_S:
+                    raise Failed("The display is still starting up: try again in a moment")
+        except (OSError, ValueError):
+            pass
+        stdin = Input()
+        display = Display(output)
+        session = Session(panel, attr, nominal, display, stdin)
+        saved = False
+        try:
+            try:
+                first(session)
+                if session.wait():
+                    session.save()
+                    saved = True
+            except Cancelled:
+                pass
+        finally:
+            if not saved:
+                session.restore()
+            elif session.marked:
+                PENDING.unlink(missing_ok=True)
+            display.close()
+        emit({"phase": "saved" if saved else "discarded", "value": session.value})
+    finally:
+        os.close(lock)
+
+
+# --- commands ------------------------------------------------------------------------------
+
+def cmd_rate():
+    _rates, output = board()
+    display = Display(output)
+    try:
+        hz, wall = display.measure(settle=0)
+    finally:
+        display.close()
+    print(json.dumps({"hz": round(hz, 3), "hz_wall": round(wall, 3)}))
+
+
+def cmd_status():
+    found = panels()
+    rates, _output = board()
+    if not found:
+        print(json.dumps({"supported": False, "rates": []}))
+        return
+    panel = found[0]
+    saved = read_conf()
+    defaults = read_defaults()
+    rows = []
+    for rate in rates:
+        attr = f"frame_len_{rate}"
+        if attr not in panel.attrs:
+            continue
+        rows.append({
+            "rate": rate,
+            "attr": attr,
+            "live": panel.read(attr),
+            "default": defaults.get((panel.name, attr)),
+            "saved": saved.get((panel.compatible, attr)),
+        })
+    busy = running()
+    print(json.dumps({
+        "supported": bool(rows),
+        "panel": panel.compatible,
+        "rates": rows,
+        "running": busy,
+        "stale": PENDING.exists() and not busy,
+    }))
+
+
+def cmd_discard():
+    need_root()
+    lock = lock_or_busy()
+    try:
+        restore_pending()
+    finally:
+        os.close(lock)
+
+
+def cmd_reset(rate_arg):
+    need_root()
+    panel = need_panel()
+    rates, _output = board()
+    _nominal, attr = pick_rate(panel, rates, rate_arg)
+    lock = lock_or_busy()
+    try:
+        restore_pending()
+        record_defaults(panel)
+        default = read_defaults().get((panel.name, attr))
+        if default is None:
+            raise Failed("The display's default was not recorded: restart and try again")
+        values = read_conf()
+        if values.pop((panel.compatible, attr), None) is not None:
+            try:
+                atomically_write(CONF, format_conf(values))
+            except OSError as error:
+                raise Failed(f"Could not delete the saved calibration: {error.strerror}")
+        panel.write(attr, default)
+    finally:
+        os.close(lock)
+
+
+def cmd_apply(devpath):
+    """Silent on boards without the attributes: udev runs it for every mipi-dsi device."""
+    if devpath:
+        # runs as root without a prompt: only a real panel, never a path the caller built
+        target = os.path.realpath(devpath)
+        found = [p for p in panels() if os.path.realpath(p.path) == target]
+    else:
+        found = panels()
+    if not found:
+        return
+    need_root()
+    values = read_conf()
+    for panel in found:
+        record_defaults(panel)
+        for attr in panel.attrs:
+            value = values.get((panel.compatible, attr))
+            if value is not None and not panel.write(attr, value):
+                print(f"pocknix-panel-calibration: the display rejected saved {attr}={value}, keeping its default",
+                      file=sys.stderr)
+
+
+def selftest():
+    def rate_of(value):
+        return 120 * 3000 / (2972 + value)
+
+    nominal = 120
+    model = fit((28, rate_of(28)), (8, rate_of(8)))
+    assert abs(predict(model, 40) - rate_of(40)) < 1e-9
+    value = solve(model, nominal)
+    low, high = window(nominal)
+    assert low <= rate_of(value) <= high, value
+    assert faster_step(model) == -1
+    assert nudge(value, low - 0.01, nominal, -1) == value - 1
+    assert nudge(value, high + 0.01, nominal, -1) == value + 1
+    assert nudge(value, (low + high) / 2, nominal, -1) is None
+    assert abs(low - 120.012) < 1e-9 and abs(high - 120.096) < 1e-9
+    assert not settled([120.05], nominal)
+    assert settled([119.9, 120.05, 120.03], nominal)
+    assert not settled([120.05, 119.99], nominal)
+    conf = {("vtdr6130,rp6", "frame_len_120"): 29, ("chipone,icna3520", "frame_len_60"): 2006}
+    assert parse_conf(format_conf(conf)) == conf
+    assert parse_conf("garbage\nx frame_len_120=abc\n# a b=1\n") == {}
+    assert parse_rates("120", "60, 120") == [120, 60]
+    assert parse_rates("", "") == []
+
+
+USAGE = ("usage: pocknix-panel-calibration rate | status --json | calibrate [RATE] | "
+         "step [RATE] faster|slower | discard | reset [RATE] | apply [DEVPATH]")
+
+
+def main(argv):
+    args = argv[1:]
+    verb = args[0] if args else ""
+    rest = args[1:]
+    if verb == "--selftest" and not rest:
+        selftest()
+        return 0
+    signal.signal(signal.SIGTERM, _stop)
+    signal.signal(signal.SIGHUP, _stop)
+    signal.signal(signal.SIGINT, _stop)
+    try:
+        if verb == "rate" and not rest:
+            cmd_rate()
+        elif verb == "status" and rest == ["--json"]:
+            cmd_status()
+        elif verb == "calibrate" and len(rest) <= 1:
+            run_session(rest[0] if rest else None, lambda s: s.calibrate())
+        elif verb == "step" and rest and rest[-1] in ("faster", "slower") and len(rest) <= 2:
+            run_session(rest[0] if len(rest) == 2 else None, lambda s: s.step(rest[-1]))
+        elif verb == "discard" and not rest:
+            cmd_discard()
+        elif verb == "reset" and len(rest) <= 1:
+            cmd_reset(rest[0] if rest else None)
+        elif verb == "apply" and len(rest) <= 1:
+            cmd_apply(rest[0] if rest else None)
+        else:
+            print(USAGE, file=sys.stderr)
+            return 2
+    except Cancelled:
+        pass
+    except Failed as error:
+        try:
+            print(str(error), file=sys.stderr)
+        except OSError:
+            pass
+        return error.code
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -9,6 +9,11 @@ was last synced. make sync covers none of them; re-diff by hand on a ROCKNIX pin
 Source: ROCKNIX alsa-ucm-conf patches/SM8550/0001_Add-AYN-Odin2 + 0005_Add-AYN-Thor,
 hand-ported; author credits kept in the files.
 
+Ours:
+  - headphones: no PlaybackMixerElem and the HiFi verb fixes HPHL/R at 20 and RX digital at 84
+    (0 dB), so PipeWire does software volume; armada 216889c5 (Odin 2) did the same for the
+    amp's +6 dB top step
+
 Last synced: never (hand-ported).
 
 
@@ -52,3 +57,29 @@ Ours:
   - no hdr table yet (SDR colorimetry only)
 
 Last synced: 2026-11-11.
+
+
+# IOMMU flush queue: usr/lib/udev/rules.d/60-pocknix-iommu-fq.rules
+
+Source: Valve deckard-steamos-customizations misc/rules.d/60-iommu-fq.rules (branch
+aw/wifi-powersave-default-on, 2026-12-01: WCN7850 + UFS lines).
+
+Ours:
+  - same two match lines; comment shortened
+  - RP6 measured (strict -> DMA-FQ, 3 runs each): Wi-Fi RX softirq 4.5% -> 3.1% of CPU at
+    the same ~45 MB/s, UFS direct read 1212 -> 1503 MB/s with irq 5.1% -> 1.4%
+
+Last synced: 2026-12-15.
+
+
+# WirePlumber: usr/share/wireplumber/wireplumber.conf.d/51-pocknix-sm8550.conf
+
+Source: Valve deckard-audio-config etc/wireplumber/wireplumber.conf.d/50-alsa-config.conf
+(main), the `api.acp.disable-pro-audio` line only.
+
+Ours:
+  - not taken: Valve's fixed S16LE/48k format, period 256, headroom 1024 and force-quantum 480,
+    and its default volumes (no xruns seen here to fix; the quantum would also fix our speaker DSP
+    chain's block size)
+
+Last synced: 2026-12-15.
