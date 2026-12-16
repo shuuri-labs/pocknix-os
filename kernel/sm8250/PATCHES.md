@@ -104,6 +104,9 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   output never CRC-matches a painted frame (neighbouring samples feed a solid input), so test the
   IGC with impulse tables.
   Source: ours, table layouts measured by encoder CRC.
+- **1156** Xiaomi Mi Pad 5 Pro (elish) lights its CSOT panel in dual-DSI bonded mode: reapply the
+  PLL init fix (`pll_enable_cnt` refcounts the shared DSI0 PLL instead of resetting it on each
+  PHY enable), which mainline 7.2.10 had reverted. Source: Jianhua Lu, postmarketOS linux-sm8250.
 - **1126** KWin Night Light should not freeze a command-mode DSC panel (the Visionox RP5) when it
   turns on or off: an enabled CRTC keeps its DSPPs, so a colour change is no modeset while it
   holds them. Needs: 1125. Trap: msm's atomic check still forces a modeset when CTM turns on or

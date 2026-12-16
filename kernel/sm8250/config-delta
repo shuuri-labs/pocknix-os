@@ -13,3 +13,6 @@
 --enable BACKLIGHT_KTZ8866
 --module TOUCHSCREEN_NT36523_SPI
 --module SND_SOC_CS35L41_I2C
+# elish battery gauges (two ti,bq27z561 on i2c0/i2c13): mainline builds bq27xxx not at all.
+--enable BATTERY_BQ27XXX
+--module BATTERY_BQ27XXX_I2C

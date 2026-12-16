@@ -565,7 +565,6 @@
 		compatible = "ti,bq27z561";
 		reg = <0x55>;
 		monitored-battery = <&battery>;
-		power-supplies = <&bq25970_slave>;
 	};
 };
 
@@ -740,7 +739,6 @@
 		compatible = "ti,bq27z561";
 		reg = <0x55>;
 		monitored-battery = <&battery>;
-		power-supplies = <&bq25970_master>;
 	};
 };
 
@@ -1159,6 +1157,8 @@
 
 		cpu {
 			sound-dai = <&q6afedai TERTIARY_TDM_RX_0>;
+			dai-tdm-slot-num = <8>;
+			dai-tdm-slot-width = <32>;
 		};
 
 		platform {
