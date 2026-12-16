@@ -36,6 +36,18 @@ source_devices:
       handler: event*
     capability_map_id: thor_gamepad
 
+  - group: imu
+    fastrpc:
+      name: fastrpc-adsp
+    config:
+      imu:
+        # Lying flat, the deck-uhid target must read gravity on +Z.
+        mount_matrix:
+          x: [0, -1, 0]
+          y: [1, 0, 0]
+          z: [0, 0, 1]
+        gyro_auto_calibration: true
+
 options:
   auto_manage: true
 

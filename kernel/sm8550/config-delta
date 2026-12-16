@@ -1,0 +1,4 @@
+# scripts/config arguments applied after the shared deltas in scripts/build-kernel.sh:
+# whitespace-separated, any number per line, no quoting; "#" starts a comment.
+# pocknix-gyro mounts Android's vendor partition, which some boards build as erofs.
+--module EROFS_FS
