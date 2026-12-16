@@ -2,3 +2,5 @@
 # is missing, and the only symptom is a black screen on device.
 DRM_PANEL_DDIC_CH13726A
 DRM_PANEL_VISIONOX_VTDR6130_COG
+DRM_PANEL_NOVATEK_NT36523
+BACKLIGHT_KTZ8866

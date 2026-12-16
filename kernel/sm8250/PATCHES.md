@@ -45,6 +45,22 @@ Last rebased: 2026-11-06 (s2idle stack 3).
 - **1152** The gamepad MCU releases its supply during sleep and reinitializes over UART on resume.
   Applies: the Flip 2 dts supplies `vdd-supply`. Source: ours.
 
+- **1145** LPASS core clock votes leak and unvotes misparse their reply: q6afe treats the vote
+  reply as a status result instead of the client_handle to unvote with. Source: Val Packett, via
+  local elish bring-up. Needs: 1146 to complete unvotes.
+- **1146** The LPASS core HW devote reply is handled synchronously so runtime suspend does not
+  log an unknown command and leak the vote. Source: Ondřej Herman, via local elish bring-up.
+  Needs: 1145.
+- **1147** The legacy dwc3-qcom glue no longer re-enables clocks and the USB-to-DDR vote on resume
+  when it was already runtime suspended, so the vote leaves the sleep set. Source: Ondřej Herman,
+  via local elish bring-up.
+- **1149** PCIe0 (QCA6390 Wi-Fi) masks PARF link-up/LTR interrupts and clears their status before
+  teardown, so the PCIe link can power collapse after Wi-Fi use. Source: Ondřej Herman, via local
+  elish bring-up. Applies: sm8250 PARF registers.
+- **1150** The sm8250 LPASS LPI pinctrl force-suspends across system sleep, releasing the
+  last LPASS clock prepare counts held by runtime-active SoundWire masters. Source: Ondřej
+  Herman, via local elish bring-up.
+
 ### Charger and battery
 
 - **1070** Rebinding the pm8150b charger no longer fails probe: the wakeirq no longer leaks.
@@ -94,6 +110,16 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   off (KWin on the RP5 drives GAMMA_LUT only). Trap: no 2-LM topology (Visionox, a DP display)
   has run it, nor the IGC skip mask for DSPP1-3. Source: ours, sm8550 1124 carried to sm8250.
 
+- **1153** Xiaomi Mi Pad 5 Pro (elish) gets its NT36523 SPI touchscreen: the no-flash
+  Novatek driver binds to `novatek,NVT-ts-spi` and loads novatek/nt36523-{boe,csot}.bin.
+  Source: postmarketOS linux-sm8250 tree, carried for elish.
+- **1154** The SM8250 machine driver gains TDM DAI setup (8 slots at 32 bits) so elish's
+  TERTIARY_TDM_RX_0 path can drive the CS35L41 speaker array. Source: postmarketOS linux-sm8250
+  tree, carried for elish.
+- **1155** Each CS35L41 amplifier is mapped to its TDM RX channel (left amps slot 0, right amps
+  slot 2): the DT lists left amps first, and the codec's RX slot register is a channel selector
+  rather than a TDM slot index. Source: ours, measured on elish.
+
 ## Edits to synced files
 
 The local delta `kernel/sm8250/sync-keep` restores after each make sync.
@@ -110,6 +136,11 @@ The local delta `kernel/sm8250/sync-keep` restores after each make sync.
 - `kernel/sm8250/dts/qcom/sm8250-retroidpocket-flip2.dts`: the lid wakes only on opening, so
   closing it on a sleeping Flip 2 no longer wakes it (armada's Flip 2 dts). Give the gamepad
   a `vdd-supply` and let the shared `vreg_mcu_3v3` rail switch off in sleep. Needs: 1151, 1152.
+- `kernel/sm8250/dts/qcom/sm8250-xiaomi-elish-common.dtsi`: postmarketOS linux-sm8250 elish
+  common DT (touchscreen, CS35L41 amplifiers, TDM sound card, battery); camera nodes left out
+  because their sm8250.dtsi pinctrl states are not in this tree.
+- `kernel/sm8250/dts/qcom/sm8250-xiaomi-elish-csot.dts` / `kernel/sm8250/dts/qcom/sm8250-xiaomi-elish-boe.dts`: the two
+  panel variants, each enabling the touchscreen node with its firmware name.
 - Deleted: 20-version/0011 adc-tm5 (already in 7.2.x stable), 20-version/9999 (perf rust
   target, perf not built).
 

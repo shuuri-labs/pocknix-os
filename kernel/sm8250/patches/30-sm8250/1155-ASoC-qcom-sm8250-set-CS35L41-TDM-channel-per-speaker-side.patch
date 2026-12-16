@@ -1,0 +1,32 @@
+From: MrArtemSid <artem.sid.key@gmail.com>
+Subject: [PATCH] ASoC: qcom: sm8250: set CS35L41 TDM channel per speaker side
+
+CS35L41_SP_FRAME_RX_SLOT is an ASP RX channel selector (0 = left,
+2 = right), not a TDM slot index. Nothing programmed it, so all eight
+amplifiers stayed on the power-on default and every speaker played the
+left channel. The elish DT lists the four left amps first and the four
+right amps last: map codec index 0-3 to left, 4-7 to right.
+---
+--- a/sound/soc/qcom/sm8250.c
++++ b/sound/soc/qcom/sm8250.c
+@@ -181,12 +181,20 @@
+ 			TDM_BCLK_RATE, SNDRV_PCM_STREAM_PLAYBACK);
+ 
+ 		for_each_rtd_codec_dais(rtd, j, codec_dai) {
++			/* CS35L41 RX slot is a channel selector: 0 left, 2 right; DT lists left amps first. */
++			unsigned int rx_slot = (j < 4) ? 0 : 2;
++
+ 			ret = snd_soc_dai_set_fmt(codec_dai, codec_dai_fmt);
+ 			snd_soc_dai_set_sysclk(codec_dai, 0, TDM_BCLK_RATE, SNDRV_PCM_STREAM_PLAYBACK);
+ 			if (ret < 0) {
+ 				dev_err(rtd->dev, "TDM fmt err:%d\n", ret);
+ 				return ret;
+ 			}
++			ret = snd_soc_dai_set_channel_map(codec_dai, 0, NULL, 1, &rx_slot);
++			if (ret < 0) {
++				dev_err(rtd->dev, "TDM channel map err:%d\n", ret);
++				return ret;
++			}
+ 		}
+ 		break;
+ 	case PRIMARY_TDM_RX_0:
