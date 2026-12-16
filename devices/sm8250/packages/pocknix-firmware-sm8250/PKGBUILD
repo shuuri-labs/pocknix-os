@@ -1,0 +1,78 @@
+# SM8250 family vendor firmware upstream linux-firmware lacks: Xiaomi Mi Pad 5 Pro (elish) ADSP,
+# CDSP, SLPI, Venus, GPU zap shader, CS35L41 speaker firmware and NT36523 touch firmware.
+# /usr/lib/firmware/updates/ wins the kernel's search and no ALARM package writes there.
+pkgname=pocknix-firmware-sm8250
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="SM8250 family vendor firmware (Xiaomi elish DSP, GPU zap, CS35L41 audio, NT36523 touch)"
+arch=('any')
+url="https://github.com/shuuri-labs/pocknix-os"
+license=('custom:qcom-firmware')   # Qualcomm, Cirrus Logic, Novatek vendor blobs
+# firmware blobs must ship byte-identical; some parse as ELF and strip would alter them
+options=('!strip')
+
+_pin=51e9ac8cd91d88de43fb016530b9421a2713467a   # lujianhua/xiaomi-elish-firmware
+_files=(
+  cirrus/cs35l41-dsp1-spk-prot.wmfw
+  cirrus/cs35l41-dsp1-spk-prot-tlh.bin
+  cirrus/cs35l41-dsp1-spk-prot-tll.bin
+  cirrus/cs35l41-dsp1-spk-prot-trh.bin
+  cirrus/cs35l41-dsp1-spk-prot-trl.bin
+  cirrus/cs35l41-dsp1-spk-prot-blh.bin
+  cirrus/cs35l41-dsp1-spk-prot-bll.bin
+  cirrus/cs35l41-dsp1-spk-prot-brh.bin
+  cirrus/cs35l41-dsp1-spk-prot-brl.bin
+  novatek/nt36523-boe.bin
+  novatek/nt36523-csot.bin
+  sm8250/a650_zap.mbn
+  sm8250/adsp.mbn
+  sm8250/adspr.jsn
+  sm8250/adspua.jsn
+  sm8250/cdsp.mbn
+  sm8250/cdspr.jsn
+  sm8250/slpi.mbn
+  sm8250/slpir.jsn
+  sm8250/slpius.jsn
+  sm8250/venus.mbn
+)
+# the build cache keeps sources by filename, so the pin is in the name: a pin bump that keeps
+# a path would otherwise reuse the old blob and fail its new sha256
+source=()
+for _f in "${_files[@]}"; do
+  source+=("${_pin:0:8}_${_f//\//_}::https://raw.githubusercontent.com/lujianhua/xiaomi-elish-firmware/${_pin}/${_f}")
+done
+sha256sums=(
+  'd1bea27e41001024eb3878276292b5bcc0cda4484ffced0880e12c03ec9bac2c'
+  'b790a6a9ec695ca0d3e7b069217b3ea03727df66d53aa41eaf8823da169b7da0'
+  '6c4a6fb3043854f7d08499f68b68ad64c897fb0ce3e2768d0980a311d4d45a05'
+  '689764943011414b0f69f564338315e008931c46a016d05996814f52f267e5ef'
+  '52be07f6189b2f624635c738983284a0b32da7370998c5bbddd7238afc724c3d'
+  '2116176c700c357e7a4279b282ce08729cfa5fe5de2477efe1bdc581d5c473bc'
+  '36c55db43b99b77c89cb3eb08eca2242e8951ddcbdfd542cc41a682f1f62da15'
+  '8a48da8fb4b81ccb7ca092fe3978c7e99f6513993b102782c6c15c4b1c7610e7'
+  'abb0aaf428fe2e9618fc18b509f377704eb275cabbd9a0e91ced10380a12ad5d'
+  '4081e15c4b34b4eb34d1d8c02c7dbb16927d20acc435bea14700dc599e562aad'
+  '2adb8203ff98c6f58a8ca1c2f5f852c7ff292fee79525c3cd7309e10f73d934c'
+  'eafea874e09a0f3a12050d34590ba6c9b787cdee1c9df2fefa468c740dc8e2ad'
+  '80f82ebaf29ae7ecda99dfe4820e55d702568f17c48410ee3f6f63767eb2df2b'
+  '4781dc9312fa017b0e611c752dae2183c0f205af8300b28417a496dae511b0a5'
+  'd6c6376f53e5449eb4f7b9e5a30679ebc2a9afaad28c13ff171f979e7b1af1f6'
+  'f003c041eafbdfe4048d657ae02babaaa0b2686f167c01d4ee57152b036f5242'
+  '15e148599165b38f68e62302d63c87caa5f0b164deb81aa419bbb4ecf920bc4b'
+  '2c12155eed45ceff2fa889199105f4b1b96df9acf5b4a07b6836b555872648c1'
+  '5343b1141c19ab1e1d22583941e05984834f7c8060de92212b3cc330b370a65b'
+  '68e78c2cca89c18931ca1b241abf277bda1b75d939d8a8573bfabc43f049ed26'
+  '06f7a70e54242fa1c9dd9fe527541242ee7c79739fed3eea1e2e2c105eae0535'
+)
+
+package() {
+  local _f _dest
+  for _f in "${_files[@]}"; do
+    # DT firmware-name for elish remotes points at qcom/sm8250/xiaomi/elish/<file>.
+    case "${_f}" in
+      sm8250/*) _dest="qcom/sm8250/xiaomi/elish/${_f#sm8250/}" ;;
+      *)        _dest="${_f}" ;;
+    esac
+    install -Dm644 "${srcdir}/${_pin:0:8}_${_f//\//_}" "${pkgdir}/usr/lib/firmware/updates/${_dest}"
+  done
+}

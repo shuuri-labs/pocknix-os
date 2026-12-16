@@ -29,6 +29,7 @@ is not taken, retired numbers); files ported from another project record theirs 
 |---|---|
 | alsa-ucm, speaker DSP profiles, InputPlumber maps, gamescope panel profiles (sm8250) | [devices/sm8250/packages/pocknix-bsp-sm8250/README.provenance](devices/sm8250/packages/pocknix-bsp-sm8250/README.provenance) |
 | alsa-ucm, speaker DSP profile, InputPlumber maps, gamescope panel profiles (sm8550) | [devices/sm8550/packages/pocknix-bsp-sm8550/README.provenance](devices/sm8550/packages/pocknix-bsp-sm8550/README.provenance) |
+| firmware (sm8250) | [devices/sm8250/packages/pocknix-firmware-sm8250/README.provenance](devices/sm8250/packages/pocknix-firmware-sm8250/README.provenance) |
 | firmware (sm8550) | [devices/sm8550/packages/pocknix-firmware-sm8550/README.provenance](devices/sm8550/packages/pocknix-firmware-sm8550/README.provenance) |
 | alsa-ucm, InputPlumber maps (sm8750) | [devices/sm8750/packages/pocknix-bsp-sm8750/README.provenance](devices/sm8750/packages/pocknix-bsp-sm8750/README.provenance) |
 | firmware (sm8750) | [devices/sm8750/packages/pocknix-firmware-sm8750/README.provenance](devices/sm8750/packages/pocknix-firmware-sm8750/README.provenance) |

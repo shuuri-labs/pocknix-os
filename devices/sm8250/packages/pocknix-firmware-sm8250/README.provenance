@@ -1,0 +1,13 @@
+# pocknix-firmware-sm8250 provenance
+
+Source: lujianhua/xiaomi-elish-firmware pinned commit 51e9ac8c (the firmware tree the
+postmarketOS Xiaomi elish port packages), per-file sha256 in the PKGBUILD. Blobs as-is,
+under /usr/lib/firmware/updates/.
+
+Ours:
+  - only the files elish boots and drives: qcom/sm8250/xiaomi/elish/{adsp,cdsp,slpi,venus,a650_zap}
+    and their .jsn descriptors, the eight CS35L41 protection .bin profiles plus the matching
+    .wmfw, and novatek/nt36523-{boe,csot}.bin for both panels.
+  - hexagonfs/acdb and other DSP side libraries are left out.
+
+Bump = new pin + updpkgsums.
