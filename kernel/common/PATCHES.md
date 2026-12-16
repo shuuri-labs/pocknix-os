@@ -18,6 +18,25 @@ Last rebased: 2026-11-06 (s2idle stack 3).
 - **1111** UFS management queries cannot deadlock clock scaling by waiting on a
   quiesced shared tagset while holding the scaling read lock. Applies: every SoC.
   Source: upstream 2327df6d2a29. Drop: when the pinned base includes the fix.
+- **1187** UFS device management commands time out after their intended milliseconds, not 4x
+  later (the value was used as jiffies). Applies: every SoC. Source: upstream ebf5cab0dd22.
+  Drop: when the pinned base includes the fix.
+- **1188** Prerequisite for 1189: drops a WARN_ONCE() that can never fire. Applies: every SoC.
+  Source: upstream cd37a69c367b. Drop: with 1189-1193.
+- **1189** Prerequisite for 1190-1193: one helper clears outstanding_reqs bits, no change on its
+  own. Applies: every SoC. Source: upstream 22d14117ec18. Drop: with 1190-1193.
+- **1190** A UFS command cleared during a LUN reset is no longer completed twice. Applies: every
+  SoC. Source: upstream 6b9c1f49971e. Drop: when the pinned base includes the fix.
+- **1191** A UFS command that times out during a power management operation is no longer
+  released twice. Applies: every SoC. Source: upstream 3a7e551ae4bc. Drop: when the pinned base
+  includes the fix.
+- **1192** A UFS command that finishes as its timeout fires is no longer completed twice: the
+  abort path that logs "cmd was completed, but without a notifying intr" is gone, so the SCSI
+  error handler recovers it. Applies: every SoC. Source: upstream 7cfdfdd65579. Drop: when the
+  pinned base includes the fix.
+- **1193** Aborting a timed-out UFS device management command no longer drops a clock hold it
+  never took, which drove the clock gating request count below zero. Applies: every SoC.
+  Source: upstream eb2c4847a1cb. Drop: when the pinned base includes the fix.
 - **1001** The UFS controller's interrupt no longer stays masked for good after a failed host reset.
   Source: jaewun (thor-suspend-fixes).
 - **1007** A UFS link that fails to wake after a clock change reports the failure, so the clock
