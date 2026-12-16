@@ -16,3 +16,4 @@ qt6-base          https://bugreports.qt.io   # plasma-mobile links Qt private AB
 kwin              https://bugs.kde.org/buglist.cgi?product=kwin&bug_status=__open__
 plasma-mobile     https://invent.kde.org/plasma/plasma-mobile/-/issues
 waydroid          waydroid/waydroid
+libssc            https://codeberg.org/DylanVanAssche/libssc/issues  # shadowed by ours: rebase at each cut

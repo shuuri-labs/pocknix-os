@@ -1,0 +1,269 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: virtudude <virtudude@protonmail.com>
+Date: Wed, 5 Aug 2026 18:11:45 -0400
+Subject: [PATCH 1/5] fix(force-feedback): reset effects when replacing targets
+
+The composite force-feedback ID map and evdev source effect caches outlive virtual target devices. On one-slot devices such as RSInput, replacing or suspending a target can leave its effect allocated, so the new target cannot upload rumble until InputPlumber restarts.
+
+Reset and erase source effects before target replacement and suspend, but leave live effects intact when the requested target set is unchanged. Clear the composite map, and wait with a timeout for stopped target tasks to close before creating replacements. This frees source slots and prevents late teardown events from racing new targets.
+---
+ src/input/composite_device/mod.rs     | 48 ++++++++++++++--------
+ src/input/composite_device/targets.rs | 57 +++++++++++++++++++++++----
+ src/input/source/client.rs            |  7 ++++
+ src/input/source/command.rs           |  1 +
+ src/input/source/evdev/gamepad.rs     | 13 ++++++
+ src/input/source/mod.rs               | 10 +++++
+ 6 files changed, 112 insertions(+), 24 deletions(-)
+
+diff --git a/src/input/composite_device/mod.rs b/src/input/composite_device/mod.rs
+index 2a2c0e7..cb8c621 100644
+--- a/src/input/composite_device/mod.rs
++++ b/src/input/composite_device/mod.rs
+@@ -428,21 +428,12 @@ impl CompositeDevice {
+                         }
+                     }
+                     CompositeCommand::SetTargetDevices(target_types) => {
+-                        let persistent_id = self.get_persistent_id().await;
+-                        if let Err(e) = self.targets.set_devices(target_types, &persistent_id).await
+-                        {
+-                            log::error!("Failed to set target devices: {e}");
+-                        }
++                        self.set_target_devices(target_types).await;
+                     }
+                     CompositeCommand::TargetDevicesCreated(paths) => {
+                         self.targets.finish_target_creation(paths);
+                         if let Some(target_types) = self.targets.take_pending_set_devices() {
+-                            let persistent_id = self.get_persistent_id().await;
+-                            if let Err(e) =
+-                                self.targets.set_devices(target_types, &persistent_id).await
+-                            {
+-                                log::error!("Failed to set target devices: {e}");
+-                            }
++                            self.set_target_devices(target_types).await;
+                         }
+                     }
+                     CompositeCommand::AttachTargetDevices(targets) => {
+@@ -450,12 +441,7 @@ impl CompositeDevice {
+                             log::error!("Failed to attach target devices: {e:?}");
+                         }
+                         if let Some(target_types) = self.targets.take_pending_set_devices() {
+-                            let persistent_id = self.get_persistent_id().await;
+-                            if let Err(e) =
+-                                self.targets.set_devices(target_types, &persistent_id).await
+-                            {
+-                                log::error!("Failed to set target devices: {e}");
+-                            }
++                            self.set_target_devices(target_types).await;
+                         }
+                     }
+                     CompositeCommand::GetName(sender) => {
+@@ -587,6 +573,7 @@ impl CompositeDevice {
+                             "Preparing to suspend target devices for: {}",
+                             self.dbus.path()
+                         );
++                        self.reset_force_feedback_effects().await;
+                         self.targets.handle_suspend().await;
+                         if let Err(e) = sender.send(()).await {
+                             log::error!("Failed to send suspend response: {e:?}");
+@@ -707,6 +694,33 @@ impl CompositeDevice {
+         self.targets.set_dbus_devices(devices);
+     }
+ 
++    async fn set_target_devices(&mut self, target_types: Vec<TargetDeviceTypeId>) {
++        let targets_changed = match self.targets.devices_match(&target_types).await {
++            Ok(matches) => !matches,
++            Err(e) => {
++                log::warn!("Failed to compare target devices: {e}");
++                true
++            }
++        };
++        if targets_changed {
++            self.reset_force_feedback_effects().await;
++        }
++        let persistent_id = self.get_persistent_id().await;
++        if let Err(e) = self.targets.set_devices(target_types, &persistent_id).await {
++            log::error!("Failed to set target devices: {e}");
++        }
++    }
++
++    async fn reset_force_feedback_effects(&mut self) {
++        for (source_id, source) in self.source_devices.iter() {
++            if let Err(e) = source.reset_effects().await {
++                log::warn!("Failed to reset FF effects on {source_id}: {e}");
++            }
++        }
++        self.ff_effect_ids = (0..64).collect();
++        self.ff_effect_id_source_map.clear();
++    }
++
+     /// Return a list of source device paths (e.g. /dev/hidraw0, /dev/input/event0)
+     /// that this composite device is managing
+     fn get_source_device_paths(&self) -> Vec<String> {
+diff --git a/src/input/composite_device/targets.rs b/src/input/composite_device/targets.rs
+index 293b776..6a42697 100644
+--- a/src/input/composite_device/targets.rs
++++ b/src/input/composite_device/targets.rs
+@@ -202,8 +202,20 @@ impl CompositeDeviceTargets {
+             // Stop all old target devices that aren't going to persist
+             for (path, target) in targets_to_stop {
+                 log::debug!("[{dbus_path}] Stopping old target device: {path}");
+-                if let Err(e) = target.stop().await {
+-                    log::error!("[{dbus_path}] Failed to stop old target device: {e}");
++                match target.stop().await {
++                    Ok(()) => {
++                        if tokio::time::timeout(Duration::from_secs(5), target.closed())
++                            .await
++                            .is_err()
++                        {
++                            log::warn!(
++                                "[{dbus_path}] Timed out waiting for target device {path} to close"
++                            );
++                        }
++                    }
++                    Err(e) => {
++                        log::error!("[{dbus_path}] Failed to stop old target device: {e}");
++                    }
+                 }
+             }
+ 
+@@ -312,6 +324,28 @@ impl CompositeDeviceTargets {
+         self.pending_set_devices.take()
+     }
+ 
++    /// Return whether the requested target devices are already running.
++    pub async fn devices_match(
++        &self,
++        device_types: &[TargetDeviceTypeId],
++    ) -> Result<bool, Box<dyn Error>> {
++        let mut kinds_running: Vec<TargetDeviceTypeId> = self
++            .target_kinds_running()
++            .await?
++            .into_values()
++            .collect();
++        if kinds_running.len() != device_types.len() {
++            return Ok(false);
++        }
++        for kind in device_types {
++            let Some(index) = kinds_running.iter().position(|running| running == kind) else {
++                return Ok(false);
++            };
++            kinds_running.swap_remove(index);
++        }
++        Ok(true)
++    }
++
+     /// Return a list of currently running target devices
+     async fn target_kinds_running(
+         &self,
+@@ -613,12 +647,21 @@ impl CompositeDeviceTargets {
+             for target_devices in self.target_devices_by_capability.values_mut() {
+                 target_devices.remove(&path);
+             }
+-            if let Err(e) = target.stop().await {
+-                log::error!("[{dbus_path}] Failed to stop old target device: {e:?}");
++            match target.stop().await {
++                Ok(()) => {
++                    if tokio::time::timeout(Duration::from_secs(5), target.closed())
++                        .await
++                        .is_err()
++                    {
++                        log::warn!(
++                            "[{dbus_path}] Timed out waiting for target device {path} to close"
++                        );
++                    }
++                }
++                Err(e) => {
++                    log::error!("[{dbus_path}] Failed to stop old target device: {e:?}");
++                }
+             }
+-
+-            // Wait a few beats to ensure that the target device is really gone
+-            tokio::time::sleep(Duration::from_millis(200)).await;
+         }
+ 
+         log::info!(
+diff --git a/src/input/source/client.rs b/src/input/source/client.rs
+index f75c31e..d74e89f 100644
+--- a/src/input/source/client.rs
++++ b/src/input/source/client.rs
+@@ -121,6 +121,13 @@ impl SourceDeviceClient {
+         }
+     }
+ 
++    /// Stop and erase every force feedback effect held by the source device.
++    /// No reply: later uploads queue behind it on the same channel.
++    pub async fn reset_effects(&self) -> Result<(), ClientError> {
++        self.tx.send(SourceCommand::ResetEffects).await?;
++        Ok(())
++    }
++
+     /// Update the event filter for this source device.
+     pub async fn get_filtered_events(&self) -> Result<Vec<Capability>, ClientError> {
+         let (tx, rx) = channel();
+diff --git a/src/input/source/command.rs b/src/input/source/command.rs
+index e65905d..dea4b11 100644
+--- a/src/input/source/command.rs
++++ b/src/input/source/command.rs
+@@ -15,6 +15,7 @@ pub enum SourceCommand {
+     ),
+     UpdateEffect(i16, FFEffectData),
+     EraseEffect(i16, Sender<Result<(), Box<dyn Error + Send + Sync>>>),
++    ResetEffects,
+     GetEventFilter(Sender<Vec<Capability>>),
+     SetEventFilter(Vec<Capability>),
+     Stop,
+diff --git a/src/input/source/evdev/gamepad.rs b/src/input/source/evdev/gamepad.rs
+index ecb8c79..b0a9c5f 100644
+--- a/src/input/source/evdev/gamepad.rs
++++ b/src/input/source/evdev/gamepad.rs
+@@ -800,6 +800,19 @@ impl SourceOutputDevice for GamepadEventDevice {
+         self.ff_effects.remove(&effect_id);
+         Ok(())
+     }
++
++    fn reset_effects(&mut self) -> Result<(), OutputError> {
++        for (id, effect) in self.ff_effects.iter_mut() {
++            if let Err(e) = effect.stop() {
++                log::debug!("Failed to stop FF effect {id}: {e}");
++            }
++        }
++        self.ff_effects.clear();
++        self.ff_effects_dualsense = None;
++        self.ff_effects_deck = None;
++        self.ff_effects_rumble = None;
++        Ok(())
++    }
+ }
+ 
+ impl Debug for GamepadEventDevice {
+diff --git a/src/input/source/mod.rs b/src/input/source/mod.rs
+index 9264752..e4569f2 100644
+--- a/src/input/source/mod.rs
++++ b/src/input/source/mod.rs
+@@ -176,6 +176,11 @@ pub trait SourceOutputDevice {
+         Ok(())
+     }
+ 
++    /// Stop and erase every force feedback effect held by this device.
++    fn reset_effects(&mut self) -> Result<(), OutputError> {
++        Ok(())
++    }
++
+     /// Stop the source device.
+     fn stop(&mut self) -> Result<(), OutputError> {
+         Ok(())
+@@ -523,6 +528,11 @@ impl<T: SourceInputDevice + SourceOutputDevice + Send + 'static> SourceDriver<T>
+                             log::error!("Failed to send erase result: {:?}", err);
+                         }
+                     }
++                    SourceCommand::ResetEffects => {
++                        if let Err(e) = implementation.reset_effects() {
++                            log::warn!("Failed to reset effects: {e:?}");
++                        }
++                    }
+                     SourceCommand::WriteEvent(event) => {
+                         log::trace!("Received output event: {:?}", event);
+                         implementation.write_event(event)?;
+-- 
+2.54.0 (Apple Git-157)
+
