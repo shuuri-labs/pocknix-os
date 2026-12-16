@@ -16,7 +16,9 @@ Grab the image for your device from the
 ## 2. Install the OpenABL bootloader
 
 [OpenABL](https://github.com/OpenHandheldCollective/OpenABL) replaces the stock bootloader with one
-that can boot Linux from the SD card or internal storage. It is **required** on every device. A
+that can boot Linux from the SD card or internal storage. It is **required** on every device except the Xiaomi Mi Pad 5 Pro, which boots from the stock
+Xiaomi bootloader instead (see
+[Xiaomi Mi Pad 5 Pro](#xiaomi-mi-pad-5-pro-stock-bootloader)). A
 device already running pocknix on another bootloader gets it from Pocknix Tools (see
 [Moving to OpenABL](#moving-to-openabl)).
 
@@ -56,6 +58,40 @@ Retroid Pocket 5 / Flip 2 units from 2026 batches (sold as 12 GB) have a differe
 pick the Visionox entry in **Device model**: **Retroid Pocket 5 Visionox** or **Retroid Pocket
 Flip2 Visionox**. With the wrong one the screen stays black (you can hear Steam start); open the
 menu again and change it.
+
+### Xiaomi Mi Pad 5 Pro (stock bootloader)
+
+The Mi Pad 5 Pro (elish) does not use OpenABL. Its stock ABL boots an Android boot image from
+`boot_b`, and pocknix's root filesystem lives on the internal `linux` partition. Build the
+images on an aarch64 Linux host:
+
+```bash
+SUDO_ASKPASS="$__hermes_sudo_dir/a" sudo "${__hermes_sudo_o[@]}" make kernel DEVICE=sm8250
+SUDO_ASKPASS="$__hermes_sudo_dir/a" sudo "${__hermes_sudo_o[@]}" make build DEVICE=sm8250
+SUDO_ASKPASS="$__hermes_sudo_dir/a" sudo "${__hermes_sudo_o[@]}" make android-image DEVICE=sm8250
+```
+
+That produces `pocknix-sm8250-elish-csot.boot.img` and `pocknix-sm8250-elish-boe.boot.img`
+under `build/image/sm8250/`, plus one `pocknix-sm8250-root.img`. Flash the boot image matching
+your panel and the root image over fastboot:
+
+```bash
+fastboot erase dtbo_b
+fastboot flash linux build/image/sm8250/pocknix-sm8250-root.img
+fastboot flash boot_b build/image/sm8250/pocknix-sm8250-elish-csot.boot.img
+fastboot set_active b
+fastboot reboot
+```
+
+Use `elish-boe.boot.img` for a BOE panel. The `linux` partition must already exist; its GPT
+name is what the kernel cmdline pins (`root=PARTLABEL=linux`). `fastboot erase dtbo_b` is
+required: the `_b` slot reads let bootloader merge `dtbo_b`, and with an Android overlay left
+there the appended DTB conflicts with it (black screen); the bootloader does not use `dtbo_b`
+on slot `a`. Verify the device is in bootloader fastboot (`fastboot getvar current-slot`
+answers) rather than fastbootd, and treat a timed-out `reboot` with a completed flash as
+written (long-press Power alone, do not reflash).
+Kernel updates on the device rebuild the Android boot image and write it to `boot_b`
+through the normal package update.
 
 ## Updating
 

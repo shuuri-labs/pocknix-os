@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Build an Android boot image v0 for stock Qualcomm ABL (append_dtb layout).
+
+The kernel is gzip-compressed and the DTB is appended with NO padding: stock ABL
+rejects an image with bytes between the gzip stream and the FDT. The ramdisk is
+empty (the kernel mounts its root directly). Header fields follow the deviceinfo
+offsets: page 4096, kernel 0x00008000, ramdisk 0x01000000, tags 0x00000100.
+"""
+import argparse
+import gzip
+import hashlib
+import struct
+import sys
+
+MAGIC = b"ANDROID!"
+HEADER_VERSION = 0
+HEADER_FMT = "<8s10I16s512s32s1024s"
+HEADER_SIZE = struct.calcsize(HEADER_FMT)
+
+
+def align_up(n, a):
+    return (n + a - 1) // a * a
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--kernel", required=True)
+    ap.add_argument("--dtb", required=True)
+    ap.add_argument("--cmdline", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--page-size", type=lambda x: int(x, 0), default=4096)
+    ap.add_argument("--kernel-addr", type=lambda x: int(x, 0), default=0x00008000)
+    ap.add_argument("--ramdisk-addr", type=lambda x: int(x, 0), default=0x01000000)
+    ap.add_argument("--tags-addr", type=lambda x: int(x, 0), default=0x00000100)
+    ap.add_argument("--name", default="Pocknix")
+    a = ap.parse_args()
+
+    kernel = open(a.kernel, "rb").read()
+    dtb = open(a.dtb, "rb").read()
+    if not kernel or not dtb:
+        sys.exit("kernel and dtb must be non-empty")
+    if dtb[:4] != b"\xd0\x0d\xfe\xed":
+        sys.exit("dtb has no FDT magic")
+    cmdline = a.cmdline.encode()
+    if len(cmdline) > 511:
+        sys.exit("cmdline is too long for the v0 header")
+    payload = gzip.compress(kernel, compresslevel=9, mtime=0) + dtb
+    ramdisk = b""
+    second = b""
+    img_id = hashlib.sha1(payload + ramdisk + second).digest()
+    header = struct.pack(
+        HEADER_FMT, MAGIC, len(payload), a.kernel_addr, 0, a.ramdisk_addr,
+        0, 0, a.tags_addr, a.page_size, HEADER_VERSION, 0,
+        a.name.encode()[:15], cmdline, img_id.ljust(32, b"\0"), b"")
+    out = bytearray(header + b"\0" * (a.page_size - len(header)))
+    for blob in (payload, ramdisk, second):
+        if blob:
+            out.extend(blob)
+            out.extend(b"\0" * (align_up(len(blob), a.page_size) - len(blob)))
+    with open(a.out, "wb") as f:
+        f.write(out)
+    print("wrote %s kernel_seg=%d (gz+dtb) image=%d" % (a.out, len(payload), len(out)))
+
+
+if __name__ == "__main__":
+    main()

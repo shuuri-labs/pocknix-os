@@ -12,7 +12,7 @@ CHROOTS_UNMOUNTED := ! findmnt -rno TARGET 2>/dev/null | grep -q "^$(CURDIR)/bui
 
 .DEFAULT_GOAL := help
 
-.PHONY: help sync bootstrap build kernel packages sd-image snapshot base-diff extend-base stage stage-check publish stage-shared stage-check-shared publish-shared publish-image install check du trim clean distclean
+.PHONY: help sync bootstrap build kernel packages sd-image android-image snapshot base-diff extend-base stage stage-check publish stage-shared stage-check-shared publish-shared publish-image install check du trim clean distclean
 
 help: ## Show this help
 	@echo "pocknix-os build targets:"
@@ -36,6 +36,9 @@ packages: ## Build local pocknix-* packages -> build/localrepo/{<soc>,shared} (r
 
 sd-image: ## Build a flashable SD boot-test image (needs build + kernel) (root, Linux)
 	@$(SCRIPTS)/build-sd-image.sh
+
+android-image: ## Build stock-ABL Android boot images + btrfs root image for android-style boards (root, Linux)
+	@$(SCRIPTS)/build-android-image.sh
 
 snapshot: ## Freeze the ALARM base a fresh build used -> [pocknix-base] on R2 + lockfile + pins (user, no sudo)
 	@$(SCRIPTS)/snapshot-base.sh

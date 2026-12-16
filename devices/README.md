@@ -124,10 +124,13 @@ copy an existing family's `package()`. A new tree is never published until its f
 
 ## Boot styles (`BOOTLOADER` in profile.conf)
 
-`bls` is the only style: OpenABL boots a Boot Loader Spec entry, so the device must run OpenABL
-first. On the device the style is `POCKNIX_BOOT_STYLE`, rendered into the BSP's family.conf from
-`BOOTLOADER`; bsp-common's `pocknix-boot-deploy` runs the /flash deploy for every kernel update,
-rollback and cmdline change. Kernel packages ship no deploy scripts or hooks.
+The family profile's `BOOTLOADER` is `bls`: OpenABL boots a Boot Loader Spec entry, so the device
+must run OpenABL first. On the device the style is `POCKNIX_BOOT_STYLE`, rendered into the BSP's
+family.conf from `BOOTLOADER`; a board file may override it to `android` (Xiaomi elish: the stock
+ABL boots an Android boot image from `boot_b`). bsp-common's `pocknix-boot-deploy` dispatches by
+style: `pocknix-bls-deploy` writes the /flash files on OpenABL devices, `pocknix-android-deploy`
+rebuilds the boot_b Android image on `android` boards. Kernel packages ship no deploy scripts or
+hooks.
 
 The deploy is bsp-common's `pocknix-bls-deploy`: the raw
 `/Image`, every board dtb in `/dtbs/` (OpenABL's *Device model* menu lists them by dts `model`),
@@ -177,7 +180,10 @@ leaves it unset); otherwise it says what a board without the key gets. Keys:
 | `POCKNIX_SPEAKER_SINK` | pocknix-speaker-dsp-render | no speaker DSP | `node.name` of the UCM speaker sink the speaker DSP sits in front of; the same on every board of a family, so it lives in family.conf |
 | `POCKNIX_SPEAKER_PROFILE` | pocknix-speaker-dsp-render | the shared default profile (widening + limiter) | the board's speaker profile: `usr/share/pocknix/speaker-dsp/<name>.conf` in the family BSP (see "Speaker DSP profiles") |
 | `POCKNIX_HOME_PULSE_STRETCH_MS` | pocknix-sm8250-home-pulse (sm8250 BSP udev rule) | the retroid driver's default hold | ms the Retroid gamepad driver keeps home pressed (the MCU only sends a short tap): the chord window for a board that uses home as a chord modifier (the Flip 2's Guide+A QAM); 0 elsewhere, since the hold delays Steam's menu |
-| `POCKNIX_BOOT_STYLE` | pocknix-install-internal, pocknix-boot-deploy (the kernel hook, pocknix-rollback) | required | `bls` (rendered from the profile's `BOOTLOADER`): install-internal refuses any other value, as a BSP from before OpenABL-only; boot-deploy warns and still writes the OpenABL files |
+| `POCKNIX_BOOT_STYLE` | pocknix-install-internal, pocknix-boot-deploy (the kernel hook, pocknix-rollback) | required | `bls` (rendered from the profile's `BOOTLOADER`) or `android` on a board that boots a stock-ABL Android boot image (see "Boot styles"); install-internal is OpenABL-only and refuses anything but `bls`, boot-deploy dispatches on the style |
+| `POCKNIX_DTB` | pocknix-android-deploy | no boot_b deploy | dtb file name in `/boot/dtbs` to pack into the Android boot image (boards with `POCKNIX_BOOT_STYLE=android`) |
+| `POCKNIX_BOOT_PARTITION` | pocknix-android-deploy | required on android boards | GPT partition name the Android boot image is written to (e.g. `boot_b`) |
+| `POCKNIX_BOOT_ROOT` | pocknix-android-deploy | no override | `root=` value the Android boot image cmdline pins (e.g. `PARTLABEL=linux`) |
 | `POCKNIX_INTERNAL_DISK` | pocknix-install/uninstall-internal, installer-gui, pocknix-tools, pocknix-rollback, pocknix-internal-boot-rename | required | internal disk |
 | `POCKNIX_BOOT_GPT_NAME` / `POCKNIX_BOOT_FAT_LABEL`, `POCKNIX_ROOT_LABEL` | pocknix-install/uninstall-internal, pocknix-tools (root label), pocknix-rollback, pocknix-internal-boot-rename (root label) | required | internal-install boot contract (the two labels are rendered from `SD_FAT_LABEL` / `ROOT_LABEL`, config/pocknix.conf defaults a profile may override) |
 

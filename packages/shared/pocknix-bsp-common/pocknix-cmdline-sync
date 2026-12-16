@@ -4,4 +4,4 @@ set -euo pipefail
 
 [ -f /usr/lib/pocknix/kernel-cmdline ] || exit 0
 # Rewrites only the entries that differ, so Image.bak survives.
-exec /usr/lib/pocknix/pocknix-bls-deploy
+exec /usr/lib/pocknix/pocknix-boot-deploy

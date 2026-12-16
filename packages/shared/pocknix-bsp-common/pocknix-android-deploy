@@ -1,0 +1,62 @@
+#!/bin/bash
+# pocknix-android-deploy — write the stock-ABL boot image (boot_b) from the installed kernel.
+# Sources device.conf for the board's dtb, boot partition and root spec. OUT=<file> writes the
+# image without touching a device (used by build-android-image.sh); otherwise it dd's to the
+# boot partition when that block device exists (a build chroot has none and skips).
+set -u
+
+[ -r /usr/lib/pocknix/device.conf ] && . /usr/lib/pocknix/device.conf
+[ -r /etc/pocknix/device.conf ] && . /etc/pocknix/device.conf
+
+SRCROOT="${SRCROOT:-}"
+OUT="${OUT:-}"
+say() { echo "pocknix-android-deploy: $*"; }
+die() { echo "pocknix-android-deploy: ERROR $*" >&2; exit 1; }
+
+image="${SRCROOT}/boot/Image"
+dtb="${SRCROOT}/boot/dtbs/${POCKNIX_DTB:-}"
+[ -f "$image" ] || { say "no $image — nothing to do"; exit 0; }
+[ -n "${POCKNIX_DTB:-}" ] || die "POCKNIX_DTB is not set in device.conf"
+[ -f "$dtb" ] || die "no dtb $dtb (installed dtbs: $(ls "${SRCROOT}/boot/dtbs" 2>/dev/null | tr '\n' ' '))"
+
+[ -n "${POCKNIX_BOOT_ROOT:-}" ] || die "POCKNIX_BOOT_ROOT is not set in device.conf"
+cmd_file="${SRCROOT}/usr/lib/pocknix/kernel-cmdline"
+[ -f "$cmd_file" ] || cmd_file=/usr/lib/pocknix/kernel-cmdline
+[ -f "$cmd_file" ] || die "no kernel-cmdline (is pocknix-bsp-<soc> installed?)"
+cmdline="$(sed -E "s|root=[^ ]*|root=${POCKNIX_BOOT_ROOT}|" "$cmd_file")"
+case " $cmdline " in
+  *" systemd.gpt_auto=no "*|*" systemd.gpt_auto=1 "*|*" systemd.gpt_auto=yes "*) ;;
+  *) cmdline="$cmdline systemd.gpt_auto=no" ;;
+esac
+grep -q "root=${POCKNIX_BOOT_ROOT}" <<<"$cmdline" || die "$cmd_file has no root="
+
+builder=/usr/lib/pocknix/pocknix-android-bootimg
+[ -x "$builder" ] || builder="$(cd "$(dirname "$0")" && pwd)/pocknix-android-bootimg"
+[ -f "$builder" ] || die "missing pocknix-android-bootimg"
+tmp="$(mktemp /tmp/pocknix-boot.XXXXXX.img)"
+trap 'rm -f "$tmp"' EXIT
+python3 "$builder" --kernel "$image" --dtb "$dtb" --cmdline "$cmdline" --out "$tmp" || die "boot image build failed"
+
+if [ -n "$OUT" ]; then
+  install -Dm644 "$tmp" "$OUT"
+  say "wrote $OUT (dtb $POCKNIX_DTB)"
+  exit 0
+fi
+
+[ -n "${POCKNIX_BOOT_PARTITION:-}" ] || die "POCKNIX_BOOT_PARTITION is not set in device.conf"
+part="/dev/disk/by-partlabel/${POCKNIX_BOOT_PARTITION}"
+if [ ! -b "$part" ]; then
+  say "$part not present — skipping (build chroot?)"
+  exit 0
+fi
+size="$(blockdev --getsize64 "$part")"
+need="$(stat -c%s "$tmp")"
+[ "$need" -le "$size" ] || die "boot image $need bytes exceeds $part ($size bytes)"
+install -Dm644 "$tmp" "${SRCROOT}/boot/pocknix-boot.img"
+if [ -n "${SRCROOT}" ] && [ "${SRCROOT}" != "/" ]; then
+  say "staged ${SRCROOT}/boot/pocknix-boot.img; not writing $part for a non-running root"
+  exit 0
+fi
+dd if="$tmp" of="$part" bs=4M conv=fsync status=none || die "writing $part failed"
+sync
+say "wrote boot image to $part ($need bytes, dtb $POCKNIX_DTB)"

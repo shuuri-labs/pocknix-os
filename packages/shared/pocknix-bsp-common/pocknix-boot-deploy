@@ -10,6 +10,9 @@ style="${POCKNIX_BOOT_STYLE:-bls}"
 
 [ "${1:-}" = --style ] && { echo "${style}"; exit 0; }
 [ $# -eq 0 ] || { echo "pocknix-boot-deploy: unknown argument '$1'" >&2; exit 1; }
-# Still deploys: refusing in a kernel hook would leave the new modules without their Image.
-[ "${style}" = bls ] || echo "pocknix-boot-deploy: boot style '${style}' is not bls; writing the OpenABL files anyway" >&2
-exec /usr/lib/pocknix/pocknix-bls-deploy
+case "${style}" in
+  bls) exec /usr/lib/pocknix/pocknix-bls-deploy ;;
+  android) exec /usr/lib/pocknix/pocknix-android-deploy ;;
+  *) echo "pocknix-boot-deploy: boot style '${style}' is not bls or android; writing the OpenABL files anyway" >&2
+     exec /usr/lib/pocknix/pocknix-bls-deploy ;;
+esac
