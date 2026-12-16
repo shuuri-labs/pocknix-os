@@ -89,10 +89,12 @@ hand-ported into usr/share/alsa/ucm2/. The CS35L41 power-cycle recovery comes fr
 xiaomi-mipad5pro-archlinuxarm bring-up.
 
 Ours:
-  - CS35L41 digital gain 817 (0 dB) and analog 18, matched to Lineage's mixer setting;
-    PipeWire does software volume, digital 0 dB keeps the limiter from clipping in the codec
+  - CS35L41 digital gain 800, analog 18, soft ramp 15 ms and DRE off, matched to the
+    xiaomi-elish-archlinux bring-up; speaker protection stays enabled (PCM Source = DSP)
+  - volume-cap keeps the speaker sink at or below 82% (the ADSP clips above 90%)
+  - WirePlumber opens the card's PCMs 16-bit: q6asm plays 24-bit roughly 48 dB down
   - amp-powercycle stops the deck user's audio stack, cycles autosuspend, and verifies with
-    an all-zero playback; speaker protection firmware stays enabled
-  - SLPI stay-off, WLAN rfkill sleep hook and hidp module are board-gated scripts in this BSP
+    an all-zero playback; the service re-applies the UCM speaker route after the cycle
+  - SLPI stay-off (and iio-sensor-proxy mask), WLAN rfkill sleep hook and hidp are board-gated
 
 Last synced: 2026-12-16.

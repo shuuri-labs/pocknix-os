@@ -1,0 +1,13 @@
+[Unit]
+Description=pocknix sm8250: cap the elish speaker sink at 82% (100% distorts in the ADSP)
+After=pipewire-pulse.service wireplumber.service
+Wants=pipewire-pulse.service
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/pocknix/pocknix-sm8250-volume-cap
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

@@ -15,6 +15,11 @@ while [ "$i" -lt 60 ]; do
     echo disabled >"$r/recovery" 2>/dev/null || :
     echo stop >"$r/state" 2>/dev/null || :
     echo "pocknix-sm8250-slpi-off: slpi stopped"
+    # The sensor proxy spins on the dead SLPI; mask it on elish only (the unit is static).
+    if [ -e /usr/lib/systemd/system/iio-sensor-proxy.service ] ||
+       [ -e /etc/systemd/system/iio-sensor-proxy.service ]; then
+      systemctl mask --now iio-sensor-proxy.service >/dev/null 2>&1 || :
+    fi
     exit 0
   done
   i=$((i + 1))

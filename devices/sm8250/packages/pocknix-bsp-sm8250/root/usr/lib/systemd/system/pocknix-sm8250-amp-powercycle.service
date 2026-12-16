@@ -7,6 +7,8 @@ ConditionPathExists=/sys/bus/i2c/devices/1-0040/power/runtime_status
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/lib/pocknix/pocknix-sm8250-amp-powercycle
+# CS35L41 registers reset when the amps hibernate; re-apply the UCM speaker route after the cycle.
+ExecStartPost=-/usr/bin/alsaucm -c hw:0 set _verb HiFi set _enadev Speaker
 TimeoutStartSec=300
 
 [Install]

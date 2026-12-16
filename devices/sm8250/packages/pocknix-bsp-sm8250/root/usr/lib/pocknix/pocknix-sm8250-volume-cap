@@ -1,0 +1,31 @@
+#!/bin/sh
+# pocknix-sm8250-volume-cap — keep the elish speaker sink at or below 82% (about -5.2 dB).
+# At 100% PipeWire passes the stream with no software attenuation and the ADSP S16 path
+# distorts; the threshold tracks the sink percentage, not the amplifier gain. A cap is a wall,
+# not a ramp: pushing the slider above it snaps back, which is expected.
+case "$(cat /proc/device-tree/model 2>/dev/null | tr -d '\0')" in
+  "Xiaomi Mi Pad 5 Pro"*) ;;
+  *) exit 0 ;;
+esac
+
+SINK=alsa_output.platform-sound.HiFi__Speaker__sink
+MAX=${MAX:-82}
+
+cur_vol() {
+  pactl get-sink-volume "$SINK" 2>/dev/null |
+    sed -n 's|.*/ *\([0-9]\+\)%.*|\1|p' | head -n 1
+}
+
+clamp() {
+  cur="$(cur_vol)"
+  [ -n "$cur" ] || return 0
+  [ "$cur" -gt "$MAX" ] && pactl set-sink-volume "$SINK" "${MAX}%" >/dev/null 2>&1
+  return 0
+}
+
+clamp
+pactl subscribe 2>/dev/null | while IFS= read -r line; do
+  case "$line" in
+    *"'change'"*) clamp ;;
+  esac
+done
