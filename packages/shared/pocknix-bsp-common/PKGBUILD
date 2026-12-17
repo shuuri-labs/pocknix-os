@@ -3,7 +3,7 @@
 # live in devices/<name>/packages/pocknix-bsp-<name>, which depends on this package.
 pkgname=pocknix-bsp-common
 pkgver=0.1.0
-pkgrel=49
+pkgrel=50
 pkgdesc="pocknix shared board support: sleep.d dispatcher, suspend hooks, power-key policy, session udev rules, wheel sudo, fan/scheduler daemons, ABL updater, second-screen touch policy, power profiles daemon, realtime priority ladder, deck session limits, kernel /flash deploy, coredump and journal storage caps, latency sysctls, zram swap, GPU reclaim without stalls, iwd Wi-Fi backend, speaker DSP"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -37,6 +37,7 @@ source=('pocknix-sleep'
         'pocknix-perfd' 'pocknix_perf.py' 'pocknix-perf' 'pocknix-perfd.service'
         'org.pocknix.Perf.service' 'org.pocknix.Perf.conf' 'power-profiles.conf'
         '60-pocknix-sdl-xb360.conf' 'pocknix-sdl-xb360.sh'
+        '60-pocknix-moonlight-vulkan.conf' 'pocknix-moonlight-vulkan.sh'
         'pocknix-rt-ladder' 'pocknix-rt-ladder.service' 'rtkit-limits.conf'
         '60-pocknix-deck.conf'
         'pocknix-cmdline-sync' '91-pocknix-cmdline.hook' 'cores.sh'
@@ -50,7 +51,7 @@ sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm755 "${srcdir}/pocknix-sleep" \
@@ -117,6 +118,9 @@ package() {
   install -Dm644 "${srcdir}/60-pocknix-sdl-xb360.conf" \
     "${pkgdir}/usr/lib/environment.d/60-pocknix-sdl-xb360.conf"
   install -Dm644 "${srcdir}/pocknix-sdl-xb360.sh" "${pkgdir}/etc/profile.d/pocknix-sdl-xb360.sh"
+  install -Dm644 "${srcdir}/60-pocknix-moonlight-vulkan.conf" \
+    "${pkgdir}/usr/lib/environment.d/60-pocknix-moonlight-vulkan.conf"
+  install -Dm644 "${srcdir}/pocknix-moonlight-vulkan.sh" "${pkgdir}/etc/profile.d/pocknix-moonlight-vulkan.sh"
 
   # Dual-screen boards (device.conf POCKNIX_TOUCH2_NAME): a no-op everywhere else.
   install -Dm755 "${srcdir}/pocknix-second-screen" "${pkgdir}/usr/bin/pocknix-second-screen"
