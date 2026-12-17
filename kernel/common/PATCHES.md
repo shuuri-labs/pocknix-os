@@ -66,6 +66,12 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   role for a partner without USB data, so the USB power island can drop. Applies: pmic_glink UCSI
   boards (sm8550); sm8250 runs qcom-pmic-typec. Source: Anze, via ROCKNIX SM8750 0509 and
   armada 0519.
+- **1153** USB devices attached in host mode work across sleep: reinitialize xHCI when dwc3 was
+  powered off. Applies: sm8550, sm8750; sm8250 with USB wakeup disabled. Source: Joonhoe Kim,
+  lore `20261125181116.121-1-26rote@gmail.com`. Drop: once in base.
+- **1154** Plugging or unplugging USB-C in sleep no longer resets the SoC: the VBUS override
+  update waits for the glue to resume. Applies: sm8550, sm8750 (dwc3-qcom glue). Source:
+  Vladyslav Tymoshchuk, lore `20261022224220.480-1-tvlad744@gmail.com`. Drop: once in base.
 - **1099** smp2p resets its inbound state only after a remote restart, so the ADSP ready and
   handover bits are no longer replayed on every notification. Source: armada 0569.
 - **1135** Each CPU cluster drops to its lowest frequency for sleep instead of keeping the
