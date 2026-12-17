@@ -6,11 +6,11 @@
 
 usage()
 {
-    echo "Usage: $0 {add|remove} device_name (e.g. mmcblk0p1)"
+    echo "Usage: $0 {add|remove} device_name (e.g. mmcblk0p1) | $0 sync"
     exit 1
 }
 
-if [[ $# -ne 2 ]]; then
+if [[ $# -ne 2 && ! ( $# -eq 1 && $1 == sync ) ]]; then
     usage
 fi
 
@@ -26,6 +26,9 @@ STEAM_HOME=/home/deck
 STEAM_CLIENT_DIR="${STEAM_HOME}/.local/share/Steam/steamrtarm64"
 STEAM_LDLP="${STEAM_CLIENT_DIR}:${STEAM_HOME}/.local/share/Steam/lib/aarch64-linux-gnu"
 
+# The sdcard SMB share's path (pocknix-tools smb.conf); the card is bound onto it.
+SMB_SDCARD=/run/pocknix-sdcard
+
 MOUNT_LOCK="/var/run/sdcard-mount.lock"
 if [[ -e $MOUNT_LOCK && $(pgrep -F "$MOUNT_LOCK") ]]; then
     echo "$MOUNT_LOCK is active: ignoring action $ACTION"
@@ -33,7 +36,7 @@ if [[ -e $MOUNT_LOCK && $(pgrep -F "$MOUNT_LOCK") ]]; then
     exit 1
 fi
 
-MOUNT_POINT=$(mount | grep -F "${DEVICE}" | awk '{ print $3 }')
+MOUNT_POINT=$(mount | grep -F "${DEVICE}" | awk -v bind="${SMB_SDCARD}" '$3 != bind { print $3 }')
 
 urlencode()
 {
@@ -50,6 +53,18 @@ notify_steam()
             /bin/sh -c "cd '${STEAM_CLIENT_DIR}' && LD_LIBRARY_PATH='${STEAM_LDLP}' ./steam steam://${url_action}/${url}" \
             || echo "notify_steam: steam://${url_action} send failed (non-fatal)"
     fi
+}
+
+# Only an SD card is bound, never a udisks-mounted stick; a second card waits for the first to go.
+share_sdcard()
+{
+    local mp
+    [[ -d ${SMB_SDCARD} ]] || /bin/install -d -m 0555 "${SMB_SDCARD}"
+    /bin/mountpoint -q -- "${SMB_SDCARD}" && return 0
+    for mp in /run/media/deck/*; do
+        [[ $(findmnt -rn -o SOURCE --mountpoint "${mp}" 2>/dev/null) == /dev/mmcblk* ]] || continue
+        /bin/mount --bind -- "${mp}" "${SMB_SDCARD}" && return 0
+    done
 }
 
 do_mount()
@@ -97,6 +112,8 @@ do_mount()
 
     echo "**** Mounted ${DEVICE} at ${MOUNT_POINT} ****"
 
+    share_sdcard
+
     notify_steam addlibraryfolder "$(urlencode "${MOUNT_POINT}")"
 }
 
@@ -107,6 +124,10 @@ do_unmount()
     if [[ -z ${MOUNT_POINT} ]]; then
         echo "Warning: ${DEVICE} is not mounted"
     else
+        # umount of a device takes its newest mount, which is the share's bind.
+        if [[ $(findmnt -rn -o SOURCE --mountpoint "${SMB_SDCARD}" 2>/dev/null) == "${DEVICE}" ]]; then
+            /bin/umount -l -- "${SMB_SDCARD}"
+        fi
         /bin/umount -l -- "${DEVICE}"
         echo "**** Unmounted ${DEVICE}"
     fi
@@ -120,6 +141,8 @@ do_unmount()
             fi
         fi
     done
+
+    share_sdcard
 }
 
 case "${ACTION}" in
@@ -128,6 +151,9 @@ case "${ACTION}" in
         ;;
     remove)
         do_unmount
+        ;;
+    sync)
+        share_sdcard
         ;;
     *)
         usage

@@ -1,0 +1,3 @@
+# The sdcard SMB share's folder, read-only so nothing lands in RAM with no card. ":" = create-only:
+# the card is bound here and tmpfiles re-runs on package installs, so a plain line chowns the card.
+d /run/pocknix-sdcard :0555 :root :root -

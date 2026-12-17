@@ -1,0 +1,9 @@
+# A card mounted before this upgrade is not bound until the next insert; the systemd guard skips
+# image chroots.
+_share_sdcard() {
+  [ -d /run/systemd/system ] || return 0
+  /usr/lib/hwsupport/sdcard-mount.sh sync >/dev/null 2>&1 || true
+}
+
+post_install() { _share_sdcard; }
+post_upgrade() { _share_sdcard; }
