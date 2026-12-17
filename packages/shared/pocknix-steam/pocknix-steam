@@ -98,6 +98,17 @@ fi
 GS_DEVICE_ID="${POCKNIX_DEVICE:-rp6}"
 [ -n "${POCKNIX_BOARD_UNKNOWN:-}" ] && GS_DEVICE_ID=""
 
+# An HDR game's 10-bit swapchain is refused unless gamescope offers clients formats the DPU
+# planes cannot scan out; gamescope reads the env itself, so it goes on its own env line.
+GS_HDR=(); GS_HDR_ENV=()
+if [ "${POCKNIX_PANEL_HDR_NITS:-0}" -gt 0 ] 2>/dev/null; then
+  GS_HDR=(--hdr-itm-target-nits "${POCKNIX_PANEL_HDR_NITS}")
+  GS_HDR_ENV=(GAMESCOPE_EXPOSE_CLIENT_SAMPLEABLE_FORMATS=1)
+fi
+# Proton reads the display's HDR capability from the EDID gamescope writes here.
+GS_EDID="${XDG_CONFIG_HOME:-${HOME}/.config}/gamescope/edid.bin"
+mkdir -p "${GS_EDID%/*}" 2>/dev/null || true
+
 # Steam's startup file check is what completes a switch back to an already-used channel: the
 # restart-time install leaves the previous build's files in place. SD boots skip it for start time.
 VERIFY=()
@@ -113,6 +124,8 @@ fi
 # Storage > Format exists only with drive adopt on, set here for game mode as a Steam Deck does.
 # pocknix-steam-storage keeps that page live across Steam restarts and exits with this launcher.
 export STEAM_ALLOW_DRIVE_ADOPT=1
+# Steam's own HDR and colour settings; it drives gamescope's HDR state from them.
+export STEAM_GAMESCOPE_HDR_SUPPORTED=1 STEAM_GAMESCOPE_COLOR_MANAGED=1 STEAM_GAMESCOPE_VIRTUAL_WHITE=1
 /usr/lib/pocknix/pocknix-steam-storage &
 
 # Log to a file, never the tty: tty1 is what shows between compositors on a session switch and
@@ -124,8 +137,9 @@ mark "starting gamescope"
 # --rt: gamescope's threads only, SCHED_RR 1 under audio/display kthreads; children reset.
 env -u WAYLAND_DISPLAY \
   GAMESCOPE_FAKE_OUTPUT_MM="${PANEL_MM}" GAMESCOPE_INTERNAL_DEVICE_ID="${GS_DEVICE_ID}" \
+  GAMESCOPE_PATCHED_EDID_FILE="${GS_EDID}" "${GS_HDR_ENV[@]}" \
   gamescope "${GS_OUTPUT[@]}" -W "${GS_W}" -H "${GS_H}" -r "${REFRESH}" --rt --xwayland-count 2 --mangoapp --backend drm \
-    --force-orientation "${ORIENT}" "${GS_ROTATE[@]}" -e -- \
+    --force-orientation "${ORIENT}" "${GS_ROTATE[@]}" "${GS_HDR[@]}" -e -- \
     /usr/lib/pocknix/pocknix-steam-splash "${GS_W}x${GS_H}" -- \
     env LD_LIBRARY_PATH="${LDLP}" "${CLIENT}" -gamepadui -steamos3 -steampal -steamdeck "${VERIFY[@]}" \
       -clientbeta "${CLIENT_BETA}" \
