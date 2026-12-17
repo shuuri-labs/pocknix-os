@@ -36,6 +36,9 @@ set_password() {
   [ -n "${pw}" ] || { echo "pocknix-share: no password given" >&2; exit 2; }
   printf '%s\0' "${pw}" | /usr/bin/unix_chkpwd "${SHARE_USER}" nullok \
     || { echo "pocknix-share: that is not ${SHARE_USER}'s password" >&2; exit 1; }
+  # smbpasswd -a keeps an existing record's SID: one left by guest-mode sharing has the guest
+  # RID, so every write lands as nobody. A fresh record gets deck's own RID.
+  pdbedit -x -u "${SHARE_USER}" >/dev/null 2>&1 || true
   printf '%s\n%s\n' "${pw}" "${pw}" | smbpasswd -a -s "${SHARE_USER}" >/dev/null
   install -d /var/lib/pocknix
   : > "${PASSWORD_SET}"
