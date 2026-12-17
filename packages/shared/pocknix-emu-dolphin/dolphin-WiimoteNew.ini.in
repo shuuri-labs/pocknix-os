@@ -1,0 +1,58 @@
+# Dolphin Wii Remote seed (-> ~/.config/dolphin-emu/WiimoteNew.ini); Dolphin's own default is
+# keyboard + mouse. Input names follow GCPadNew.ini. Remote + Nunchuk active, Classic mapped too
+# (Extension picks one); the Profiles/Wiimote seeds add Sideways and Upright for Remote-only games.
+# Home sits on R3: Guide belongs to Steam in game mode.
+[Wiimote1]
+Device = evdev/0/Microsoft X-Box 360 pad 0
+Buttons/A = SOUTH
+Buttons/B = EAST
+Buttons/1 = WEST
+Buttons/2 = NORTH
+Buttons/- = SELECT
+Buttons/+ = START
+Buttons/Home = THUMBR
+Shake/X = TL
+Shake/Y = TL
+Shake/Z = TL
+D-Pad/Up = `Axis 7-`
+D-Pad/Down = `Axis 7+`
+D-Pad/Left = `Axis 6-`
+D-Pad/Right = `Axis 6+`
+IR/Up = `Axis 4-`
+IR/Down = `Axis 4+`
+IR/Left = `Axis 3-`
+IR/Right = `Axis 3+`
+Rumble/Motor = Strong
+Extension = Nunchuk
+Nunchuk/Buttons/C = TR
+Nunchuk/Buttons/Z = `Axis 5+`
+Nunchuk/Stick/Up = `Axis 1-`
+Nunchuk/Stick/Down = `Axis 1+`
+Nunchuk/Stick/Left = `Axis 0-`
+Nunchuk/Stick/Right = `Axis 0+`
+Nunchuk/Shake/X = `Axis 2+`
+Nunchuk/Shake/Y = `Axis 2+`
+Nunchuk/Shake/Z = `Axis 2+`
+Classic/Buttons/A = SOUTH
+Classic/Buttons/B = EAST
+Classic/Buttons/X = NORTH
+Classic/Buttons/Y = WEST
+Classic/Buttons/ZL = `Axis 2+`
+Classic/Buttons/ZR = `Axis 5+`
+Classic/Buttons/- = SELECT
+Classic/Buttons/+ = START
+Classic/Buttons/Home = THUMBR
+Classic/Left Stick/Up = `Axis 1-`
+Classic/Left Stick/Down = `Axis 1+`
+Classic/Left Stick/Left = `Axis 0-`
+Classic/Left Stick/Right = `Axis 0+`
+Classic/Right Stick/Up = `Axis 4-`
+Classic/Right Stick/Down = `Axis 4+`
+Classic/Right Stick/Left = `Axis 3-`
+Classic/Right Stick/Right = `Axis 3+`
+Classic/Triggers/L = TL
+Classic/Triggers/R = TR
+Classic/D-Pad/Up = `Axis 7-`
+Classic/D-Pad/Down = `Axis 7+`
+Classic/D-Pad/Left = `Axis 6-`
+Classic/D-Pad/Right = `Axis 6+`

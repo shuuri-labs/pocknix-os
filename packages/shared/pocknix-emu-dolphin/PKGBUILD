@@ -1,13 +1,14 @@
 pkgname=pocknix-emu-dolphin
 pkgver=0.1.0
-pkgrel=4
+pkgrel=5
 pkgdesc="pocknix setup for Dolphin (GameCube/Wii): ES-DE wiring and preconfigured defaults"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
 license=('GPL-2.0-or-later')
 depends=('pocknix-emulation-common' 'dolphin-emu')
-source=('steam-dolphin.conf' 'es-dolphin' 'dolphin-Dolphin.ini.in' 'dolphin-GFX.ini.in' 'dolphin-GCPadNew.ini.in')
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+source=('steam-dolphin.conf' 'es-dolphin' 'dolphin-Dolphin.ini.in' 'dolphin-GFX.ini.in' 'dolphin-GCPadNew.ini.in' 'dolphin-WiimoteNew.ini.in'
+        'dolphin-Wiimote-Nunchuk.ini' 'dolphin-Wiimote-Classic.ini' 'dolphin-Wiimote-Sideways.ini' 'dolphin-Wiimote-Upright.ini')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm644 "${srcdir}/steam-dolphin.conf" "${pkgdir}/usr/share/pocknix-emulation/steam/dolphin.conf"
@@ -15,4 +16,9 @@ package() {
   install -Dm644 "${srcdir}/dolphin-Dolphin.ini.in" "${pkgdir}/usr/share/pocknix-emulation/dolphin-Dolphin.ini.in"
   install -Dm644 "${srcdir}/dolphin-GFX.ini.in" "${pkgdir}/usr/share/pocknix-emulation/dolphin-GFX.ini.in"
   install -Dm644 "${srcdir}/dolphin-GCPadNew.ini.in" "${pkgdir}/usr/share/pocknix-emulation/dolphin-GCPadNew.ini.in"
+  install -Dm644 "${srcdir}/dolphin-WiimoteNew.ini.in" "${pkgdir}/usr/share/pocknix-emulation/dolphin-WiimoteNew.ini.in"
+  install -Dm644 "${srcdir}/dolphin-Wiimote-Nunchuk.ini" "${pkgdir}/usr/share/pocknix-emulation/dolphin-Profiles/Wiimote/Nunchuk.ini"
+  install -Dm644 "${srcdir}/dolphin-Wiimote-Classic.ini" "${pkgdir}/usr/share/pocknix-emulation/dolphin-Profiles/Wiimote/Classic.ini"
+  install -Dm644 "${srcdir}/dolphin-Wiimote-Sideways.ini" "${pkgdir}/usr/share/pocknix-emulation/dolphin-Profiles/Wiimote/Sideways.ini"
+  install -Dm644 "${srcdir}/dolphin-Wiimote-Upright.ini" "${pkgdir}/usr/share/pocknix-emulation/dolphin-Profiles/Wiimote/Upright.ini"
 }
