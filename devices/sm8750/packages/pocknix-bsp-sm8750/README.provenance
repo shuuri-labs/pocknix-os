@@ -31,3 +31,15 @@ Ours:
 Not taken: the Konkr maps (konkr_gamepad, konkr_sysbtn, 50-konkr_pf_elite; no board).
 
 Last synced: 2026-11-11.
+
+
+# gamescope panel profile: usr/share/gamescope/scripts/50-pocknix/icna3520.oled.lua
+
+Source: armada system_files/usr/share/gamescope/scripts/10-armada/ayn.icna3520.oled.lua
+(matching shape, nominal Display P3 primaries, hdr table).
+
+Ours:
+  - matched on our board id (POCKNIX_DEVICE odin3), not armada's device name
+  - same file as pocknix-bsp-sm8550's Thor profile but for the match
+
+Last synced: 2026-12-17.
