@@ -4,14 +4,15 @@
 # kernel refuses to mount a SteamOS-formatted card, which carries the ext4 `casefold` feature.
 pkgname=pocknix-sdcard-automount
 pkgver=0.1.0
-pkgrel=8
+pkgrel=9
 pkgdesc="SteamOS-style microSD automount + format + Steam library registration for the gamescope session"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
 license=('GPL-2.0-or-later')
 depends=('jq' 'util-linux' 'systemd' 'parted' 'e2fsprogs')
-source=('sdcard-mount.sh' 'format-device.sh' '99-pocknix-sdcard-automount.rules')
-sha256sums=('SKIP' 'SKIP' 'SKIP')
+source=('sdcard-mount.sh' 'format-device.sh' '99-pocknix-sdcard-automount.rules' 'pocknix-sdcard.tmpfiles')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+install=pocknix-sdcard-automount.install
 
 package() {
   install -Dm755 "${srcdir}/sdcard-mount.sh" "${pkgdir}/usr/lib/hwsupport/sdcard-mount.sh"
@@ -19,4 +20,5 @@ package() {
   install -Dm755 "${srcdir}/format-device.sh" "${pkgdir}/usr/lib/hwsupport/format-device.sh"
   install -Dm644 "${srcdir}/99-pocknix-sdcard-automount.rules" \
     "${pkgdir}/usr/lib/udev/rules.d/99-pocknix-sdcard-automount.rules"
+  install -Dm644 "${srcdir}/pocknix-sdcard.tmpfiles" "${pkgdir}/usr/lib/tmpfiles.d/pocknix-sdcard.conf"
 }

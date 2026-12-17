@@ -121,7 +121,7 @@ Once it is on, open one of these from the other computer:
 
 - **deck** - your home folder, so `Emulation/` for ROMs and BIOS, and the per-emulator folders
   described above for firmware and keys
-- **sdcard** - whatever is in the SD card slot
+- **sdcard** - the card in the SD slot (empty while no card is in)
 
 > [!WARNING]
 > **Anyone on the same network who knows deck's password** can read and write everything in your

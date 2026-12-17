@@ -61,9 +61,11 @@ fi
 
 echo "format-device.sh: formatting $DISK (partition $PART, label '${LABEL}', owner ${STEAMOS_UID})"
 
-# parted/mkfs fail on a busy device, and our automount likely has p1 mounted.
+# parted/mkfs fail on a busy device, and our automount likely has p1 mounted (-A: the SMB share's
+# bind too). A connected SMB client holds the share's root, so its share is closed first.
+smbcontrol smbd close-share sdcard >/dev/null 2>&1 || true
 for mp in $(lsblk -nro NAME "$DISK" | tail -n +2); do
-    umount -l "/dev/${mp}" 2>/dev/null || true
+    umount -A -l "/dev/${mp}" 2>/dev/null || true
 done
 
 # A service in a private mount ns keeps an inherited copy of the mount and holds the device
