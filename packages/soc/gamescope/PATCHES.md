@@ -10,7 +10,7 @@ Launch: logical landscape -W/-H, rotation autodetected from the primary plane (s
 sm8550 via kernel 0066, composite on sm8250); POCKNIX_PANEL_ROTATE_SHADER=1 forces
 --force-composition-rotation for panels past the 1088-line rotator cap.
 
-Last rebased: 2026-12-14 (3.17.1).
+Last rebased: 2026-12-17 (0020-0026 gamma 2.2 HDR).
 
 ## Carried
 
@@ -69,6 +69,39 @@ Last rebased: 2026-12-14 (3.17.1).
 - **0019** A panel profiled with exact Display P3 primaries counts as wide gamut, so vibrance 0
   is accurate sRGB and Steam's 0.5 a mild boost (`BIsWideGamut` wanted red y < 0.320; P3 red
   is 0.320). Source: armada 0019, verbatim.
+- **0020** An HDR game on a gamma 2.2 panel (every profiled OLED) no longer scans out raw PQ,
+  which the panel shows washed out: with HDR output on and no plane colour management, any
+  frame that is not one PQ layer to a PQ output composites, so the shader tone-maps it. Frames
+  the DPU output LUTs carry (every layer SDR, e.g. Steam's UI over a running HDR game) still
+  scan out. Needs: 0016. Source: armada 0004 plus the armada 0017 hunk 0016 left out, tests
+  dropped.
+- **0021** Steam's SDR content brightness slider works on a gamma 2.2 HDR panel: while the
+  focused app wants HDR, SDR layers are scaled to the SDR white level against the panel peak
+  instead of full panel white. Gated on the focused app, so plain SDR output keeps its range.
+  Source: armada 0006, tests dropped, the dirty check merged with 0011's.
+- **0022** A game is only offered the HDR surface formats whose VkFormat the surface under the
+  layer really has, so it cannot pick one whose swapchain is then refused. Needs: 0023, or
+  the 10-bit ABGR format games ask for is filtered out on msm. Source: armada 0005, tests
+  dropped.
+- **0023** An HDR game gets its 10-bit or float swapchain on msm: with
+  `GAMESCOPE_EXPOSE_CLIENT_SAMPLEABLE_FORMATS=1` (pocknix-steam, on a board with
+  `POCKNIX_PANEL_HDR_NITS`) gamescope offers clients every format it can sample, not only
+  the ones a DPU plane scans out. Trap: gamescope reads the env, not the game. Source:
+  armada 0007, tests dropped.
+- **0024** The HDR tone mapper no longer turns a whole frame black: content brighter than its
+  source peak (a 658-nit game on a 650-nit Thor or Odin 3) drove the BT.2390 spline past its
+  domain, the LUTs went non-finite and every pixel mapped to black. Input is clamped to 0-1 and
+  the spline skipped at its edge. Source: armada 0008, tests dropped.
+- **0025** HDR highlights brighter than the panel roll off instead of clipping to white: with no
+  tone-map atoms from the client, the source range comes from the game's HDR metadata (sanitised
+  against 10000 nits), the display range from the connector, and the per-channel EETF is the
+  default when the source peak exceeds the panel's. A client's atoms still win. Needs: 0024, or
+  the EETF this turns on can black the frame. Source: armada 0010, tests dropped.
+- **0026** A game that picks HDR and renders it wrong can be kept in SDR: with
+  `GAMESCOPE_WSI_DISABLE_HDR=1` (Pocknix Control's per-game Disable HDR, via pocknix-game-launch)
+  the layer hides the HDR surface formats from that process, which `DXVK_HDR=0` alone does not
+  for a game asking Vulkan directly. The flag survives Steam rewriting
+  `GAMESCOPE_LAYER_CLIENT_FLAGS`. Source: armada 0039, tests dropped.
 
 ### Steam focus
 
@@ -83,6 +116,8 @@ Last rebased: 2026-12-14 (3.17.1).
 - ROCKNIX 0008 --rotated-output-max-height: no such board yet.
 - The revert of upstream e572411d (mangoapp frametimes): its early return skips
   `wlserver_app_presented()`, dropping the game's presentation feedback.
+- armada 0018 (virtual white y recovered from x on ARM64): our Steam client sends both floats;
+  the slider needs Steam's native colour temperature toggle off.
 
 ## Retired numbers
 
