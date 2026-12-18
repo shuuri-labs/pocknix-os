@@ -1,0 +1,40 @@
+# libssc: Arch's build with the fixes InputPlumber's SSC (gyro) source needs; shadows the base
+# copy by repo order, so it must be rebased whenever a base cut moves libssc. iio-sensor-proxy
+# links it too: the soname must not change.
+pkgname=libssc
+pkgver=0.4.4
+pkgrel=2
+_commit=0cf77b93b55752da34dca2dcecc06fca8665184b
+pkgdesc='Library for exposing Qualcomm Sensor Core sensors to Linux (sample rate override, open/close fixes)'
+arch=('aarch64')
+url='https://libssc.dylanvanassche.be/'
+license=('GPL-3.0-or-later')
+depends=('glib2' 'glibc' 'libgcc' 'libqmi' 'libqrtr-glib' 'protobuf-c')
+makedepends=('git' 'meson')
+source=("libssc::git+https://codeberg.org/DylanVanAssche/libssc.git#commit=${_commit}"
+        '0001-sensor-allow-sample-rate-override.patch'
+        '0002-sensor-release-the-client-reference-taken-in-open-and-close.patch'
+        '0003-sensor-fail-an-open-that-is-never-confirmed.patch'
+        '0004-sensor-log-a-failed-disable-before-handing-its-error-to-the-task.patch')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+prepare() {
+  cd libssc
+  # Patch numbers are never reused; dropped ones are listed in PATCHES.md.
+  local p
+  for p in "${srcdir}"/000[1-4]-*.patch; do
+    patch -p1 < "${p}"
+  done
+  # The base's build has no introspection; meson would add it whenever the chroot has the .pc.
+  sed -i "s/dependency('gobject-introspection-1.0', required: false).found()/false/" src/meson.build
+  grep -q "^if false$" src/meson.build
+}
+
+build() {
+  meson setup build libssc --prefix=/usr --libexecdir=lib --buildtype=plain
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir="${pkgdir}"
+}

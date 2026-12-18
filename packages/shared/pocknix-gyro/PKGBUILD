@@ -1,0 +1,36 @@
+# pocknix-gyro: gyro on Qualcomm boards whose IMU sits behind the ADSP (SSC). Copies the unit's
+# sensor data off its Android partitions (nothing vendor ships in the package), serves it to the
+# ADSP through hexagonrpcd once per boot, and opts InputPlumber in. Dormant unless the board's
+# device.conf sets POCKNIX_GYRO=1.
+pkgname=pocknix-gyro
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="pocknix gyro: Qualcomm SSC sensor data extraction and FastRPC listener for InputPlumber"
+arch=('any')
+url="https://github.com/shuuri-labs/pocknix-os"
+license=('GPL-2.0-or-later')
+depends=('bash' 'hexagonrpc' 'inputplumber' 'python' 'systemd' 'util-linux')
+source=('pocknix-gyro'
+        'pocknix-gyro-extract'
+        'pocknix-gyro.service'
+        'pocknix-gyro-extract.service'
+        'inputplumber-gyro.conf')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm755 -t "${pkgdir}/usr/lib/pocknix" "${srcdir}/pocknix-gyro" "${srcdir}/pocknix-gyro-extract"
+  install -Dm644 -t "${pkgdir}/usr/lib/systemd/system" \
+    "${srcdir}/pocknix-gyro.service" "${srcdir}/pocknix-gyro-extract.service"
+  install -Dm644 "${srcdir}/inputplumber-gyro.conf" \
+    "${pkgdir}/usr/lib/systemd/system/inputplumber.service.d/pocknix-gyro.conf"
+  # Wants symlinks, not an enable hook: pacman -Syu never runs systemctl enable.
+  install -d "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants"
+  local u
+  for u in pocknix-gyro.service pocknix-gyro-extract.service; do
+    ln -s "../${u}" "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/${u}"
+  done
+  # sleep.d passes pre/post as the first argument.
+  install -d "${pkgdir}/usr/lib/pocknix/sleep.d/pre" "${pkgdir}/usr/lib/pocknix/sleep.d/post"
+  ln -s ../../pocknix-gyro "${pkgdir}/usr/lib/pocknix/sleep.d/pre/050-gyro"
+  ln -s ../../pocknix-gyro "${pkgdir}/usr/lib/pocknix/sleep.d/post/050-gyro"
+}

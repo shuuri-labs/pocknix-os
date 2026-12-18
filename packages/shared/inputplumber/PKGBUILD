@@ -1,29 +1,71 @@
-# inputplumber — input router/remapper daemon: presents a unified virtual controller so Steam
-# Input sees a proper pad (Guide button, rumble). Upstream's PREBUILT aarch64 release, so the
-# build chroot needs no Rust toolchain; the per-device config ships in pocknix-bsp-<soc>.
+# inputplumber - input router/remapper daemon: presents a unified virtual controller so Steam
+# Input sees a proper pad (Guide button, rumble). Built from source for the SSC (gyro) series;
+# the pinned upstream Rust is needed because the locked base carries no rust/cargo. The
+# per-device configs ship in pocknix-bsp-<soc>.
 pkgname=inputplumber
-pkgver=0.86.0
+pkgver=0.86.1
 pkgrel=1
-pkgdesc="Open source input router and remapper daemon (prebuilt aarch64 release)"
+_commit=0b3e1f263918e69899469c9720dc230dc3d9dca6
+_rustver=1.99.0
+pkgdesc="Open source input router and remapper daemon"
 arch=('aarch64')
 url="https://github.com/ShadowBlip/InputPlumber"
-license=('GPL3')
-depends=('systemd' 'libevdev' 'libiio' 'polkit' 'dbus')
-provides=('inputplumber')
-conflicts=('inputplumber')
-# Prebuilt binary.
-options=('!strip' '!debug' '!lto')
-source=("inputplumber-aarch64-${pkgver}.tar.gz::https://github.com/ShadowBlip/InputPlumber/releases/download/v${pkgver}/inputplumber-aarch64.tar.gz")
-sha256sums=('dc50147b1df8f196fd88f8010bc9c11eee7938890e384f648d896174fafdde62')
+license=('GPL-3.0-or-later')
+# libssc is dlopened by the SSC source, so nothing links it.
+depends=('systemd' 'libevdev' 'libiio' 'polkit' 'dbus' 'libssc>=0.4.4-2')
+makedepends=('clang' 'git')
+options=('!lto' '!debug')
+source=("InputPlumber::git+https://github.com/ShadowBlip/InputPlumber.git#commit=${_commit}"
+        "https://static.rust-lang.org/dist/rust-${_rustver}-aarch64-unknown-linux-gnu.tar.xz"
+        '0001-fix-force-feedback-reset-effects-when-replacing-targets.patch'
+        '0002-feat-ssc-qualcomm-sensor-core-support.patch'
+        '0003-feat-ssc-gyro-auto-calibration.patch'
+        '0004-feat-ssc-suspend-source-devices-across-system-sleep.patch'
+        '0005-feat-ssc-mount-correction-from-the-environment.patch'
+        '0006-fix-steam-deck-stop-mirroring-the-vertical-imu-axis.patch')
+sha256sums=('SKIP'
+            '5a30ce742be0835d9b23fc862db5cbbbc71464e1c9b1fca22917e10e4ba32a92'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+_target=aarch64-unknown-linux-gnu
+
+_toolchain() {
+  export PATH="${srcdir}/rust/bin:${PATH}"
+  # Crate downloads cached beside the other sources so rebuilds stay offline.
+  export CARGO_HOME="${SRCDEST:-${srcdir}}/cargo-home"
+}
+
+prepare() {
+  "${srcdir}/rust-${_rustver}-${_target}/install.sh" \
+    --prefix="${srcdir}/rust" --disable-ldconfig \
+    --components=rustc,cargo,rust-std-${_target} >/dev/null
+  _toolchain
+  cd InputPlumber
+  # Patch numbers are never reused; dropped ones are listed in PATCHES.md.
+  local p
+  for p in "${srcdir}"/000[1-6]-*.patch; do
+    patch -p1 < "${p}"
+  done
+  cargo fetch --locked --target "${_target}"
+}
+
+build() {
+  _toolchain
+  cd InputPlumber
+  cargo build --release --frozen --target "${_target}"
+}
+
+check() {
+  # The harness builds with --nocheck: run this by hand after rebasing the series.
+  _toolchain
+  cd InputPlumber
+  cargo test --release --frozen --target "${_target}" --bin inputplumber
+}
 
 package() {
-  # The release tarball has usr/ at the top, sometimes inside one wrapper dir.
-  local usrdir
-  if [ -d "${srcdir}/usr" ]; then
-    usrdir="${srcdir}/usr"
-  else
-    usrdir="$(find "${srcdir}" -maxdepth 2 -type d -name usr | head -1)"
-  fi
-  [ -n "${usrdir}" ] || { echo "could not find usr/ in the release tarball"; return 1; }
-  cp -a "${usrdir}" "${pkgdir}/usr"
+  _toolchain
+  cd InputPlumber
+  # make install's build prerequisite is already satisfied, so this only copies.
+  make install PREFIX="${pkgdir}/usr" TARGET_ARCH="${_target}" BUILD_TYPE=release
+  install -Dm644 -t "${pkgdir}/usr/share/licenses/${pkgname}" LICENSE LICENSE-GamepadMotionHelpers
 }

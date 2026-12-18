@@ -17,5 +17,7 @@ Ask on the [Discord](https://discord.gg/jEpwudj4Fx) or open an issue.
 
 ## Hardware
 
-- **Gyro does not work yet.** The motion sensors are not wired up, so games and emulators that
-  use gyro aim or tilt controls see no input.
+- **Gyro is new on the RP6, Nova, Odin 2 family and Thor, and only confirmed on the RP6 so far.**
+  Other devices see no gyro input yet. On first boot pocknix copies the device's own sensor
+  setup off its Android partitions (read only, nothing is changed there); a device whose Android
+  partitions were wiped gets no gyro.

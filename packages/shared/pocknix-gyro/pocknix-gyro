@@ -1,0 +1,77 @@
+#!/bin/bash
+# Gyro (Qualcomm SSC) on boards whose device.conf sets POCKNIX_GYRO=1.
+#   pocknix-gyro extract     copy the sensor data off Android once (pocknix-gyro-extract.service)
+#   pocknix-gyro env         write InputPlumber's environment (inputplumber.service ExecStartPre)
+#   pocknix-gyro pre|post    stop/start the sensors around suspend (sleep.d's arguments)
+#   pocknix-gyro             serve the data to the ADSP sensors PD (pocknix-gyro.service)
+# /var/lib/pocknix/gyro-mode = off turns gyro off at the next InputPlumber start.
+set -eu
+
+for f in /usr/lib/pocknix/device.conf /etc/pocknix/device.conf; do
+  if [ -r "${f}" ]; then . "${f}"; fi
+done
+
+data=/var/lib/pocknix/ssc
+envfile=/run/pocknix/gyro.env
+supported=0
+[ "${POCKNIX_GYRO:-0}" = 1 ] && [ "${POCKNIX_BOARD_UNKNOWN:-0}" != 1 ] && supported=1
+# A card moved to another board would otherwise serve the first board's data.
+extracted() { grep -qx "device=${POCKNIX_DEVICE:-rp6}" "${data}/SOURCE" 2>/dev/null; }
+
+hook() {  # $1 = HookSleep|HookWake
+  grep -qx 'INPUTPLUMBER_FASTRPC=1' "${envfile}" 2>/dev/null || return 0
+  busctl --timeout=5 call org.shadowblip.InputPlumber /org/shadowblip/InputPlumber/Manager \
+    org.shadowblip.InputManager "$1"
+}
+
+case "${1:-}" in
+  extract)
+    [ "${supported}" = 1 ] || exit 0
+    extracted && exit 0
+    exec /usr/lib/pocknix/pocknix-gyro-extract "${POCKNIX_DEVICE:-rp6}" "${data}"
+    ;;
+  env)
+    enabled=0
+    if [ "${supported}" = 1 ] && extracted &&
+       [ "$(cat /var/lib/pocknix/gyro-mode 2>/dev/null)" != off ]; then
+      enabled=1
+    fi
+    mkdir -p /run/pocknix
+    {
+      echo "INPUTPLUMBER_FASTRPC=${enabled}"
+      if [ "${enabled}" = 1 ]; then
+        # Keeps the virtual pad across sleep, so Steam sees no reconnect.
+        echo "SUSPEND_TARGET_DEVICES_ON_SLEEP=0"
+        case "${POCKNIX_GYRO_CORRECTION:-}" in
+          "") ;;
+          *[!0-9.,\;\ -]*) echo "pocknix-gyro: ignoring POCKNIX_GYRO_CORRECTION" >&2 ;;
+          *) echo "INPUTPLUMBER_SSC_MOUNT_CORRECTION=\"${POCKNIX_GYRO_CORRECTION}\"" ;;
+        esac
+      fi
+    } > "${envfile}"
+    exit 0
+    ;;
+  pre) hook HookSleep; exit 0 ;;
+  post) hook HookWake; exit 0 ;;
+  "") ;;
+  *) echo "usage: pocknix-gyro [extract|env|pre|post]" >&2; exit 2 ;;
+esac
+
+# Runs even with gyro-mode off: the sensors PD only comes up if this attaches soon after the
+# ADSP boots, so turning gyro back on needs no reboot.
+[ "${supported}" = 1 ] && extracted || exit 0
+
+# The sensors PD rewrites its registry at boot, so every boot serves a fresh copy.
+state=/run/pocknix/ssc
+rm -rf "${state}"
+mkdir -p "${state}"
+cp -a "${data}/." "${state}/"
+
+for _ in $(seq 60); do
+  for node in /dev/fastrpc-adsp /dev/fastrpc-adsp-secure; do
+    [ -e "${node}" ] && exec hexagonrpcd -f "${node}" -d adsp -s -R "${state}"
+  done
+  sleep 1
+done
+echo "pocknix-gyro: no ADSP FastRPC node" >&2
+exit 1

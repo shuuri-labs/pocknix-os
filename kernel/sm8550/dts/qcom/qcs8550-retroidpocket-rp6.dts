@@ -425,8 +425,8 @@
 };
 
 &remoteproc_adsp {
-	firmware-name = "qcom/sm8550/ayn/odin2/adsp.mbn",
-			"qcom/sm8550/ayn/odin2/adsp_dtb.mbn";
+	firmware-name = "qcom/sm8550/retroidpocket/rp6/adsp.mbn",
+			"qcom/sm8550/retroidpocket/rp6/adsp_dtb.mbn";
 	status = "okay";
 };
 

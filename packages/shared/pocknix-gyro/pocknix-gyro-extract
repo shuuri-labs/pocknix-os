@@ -1,0 +1,313 @@
+#!/usr/bin/python3 -I
+"""Copy a unit's SSC (gyro) data off its Android partitions, read-only, for hexagonrpcd.
+
+usage: pocknix-gyro-extract <device id> <out dir>
+
+Every partition is mounted through a read-only loop device: ext4 with ro,noload (no journal
+replay), erofs/squashfs/vfat ro, anything else refused. Output layout (served by hexagonrpcd -R):
+  sensors/config/        vendor/etc/sensors/config/
+  sensors/sns_reg.conf   vendor/etc/sensors/sns_reg_config
+  sensors/registry/      persist/sensors/registry/registry/ (learned calibration skipped)
+  sensors/sns_reg_version
+  socinfo -> /sys/devices/soc0
+  SOURCE                 the Android build and the ADSP firmware it was extracted under
+Every file gets mtime 0, and the registry records 0 for each config: any other mtime makes the
+ADSP re-parse every config at boot, which some boards do not survive.
+"""
+import datetime
+import hashlib
+import json
+import os
+import re
+import shutil
+import stat
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+
+PARTS = "/dev/disk/by-partlabel"
+FIRMWARE = "/usr/lib/firmware"
+LP_GEOMETRY_MAGIC = 0x616C4467
+LP_HEADER_MAGIC = 0x414C5030
+LEARNED = re.compile(r"^sns_\w+_cal_(persist|table)_")
+VERSION = re.compile(rb"QC_IMAGE_VERSION_STRING=([A-Za-z0-9._-]+)")
+# GPT attribute the Qualcomm A/B bootloader sets on the active slot's boot partition.
+SLOT_ACTIVE = 1 << 50
+
+
+def log(msg):
+    print(f"pocknix-gyro-extract: {msg}", file=sys.stderr)
+
+
+def run(*cmd):
+    return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def is_file(path):
+    try:
+        return stat.S_ISREG(os.lstat(path).st_mode)
+    except OSError:
+        return False
+
+
+def slots():
+    """Android's slots, active first: Linux boots without androidboot.slot_suffix."""
+    for slot in ("_a", "_b"):
+        flags = subprocess.run(
+            ["blkid", "-p", "-o", "value", "-s", "PART_ENTRY_FLAGS",
+             os.path.join(PARTS, "boot" + slot)],
+            capture_output=True, text=True).stdout.strip()
+        if flags and int(flags, 16) & SLOT_ACTIVE:
+            return [slot] + [s for s in ("_a", "_b") if s != slot]
+    return ["_a", "_b"]
+
+
+def super_extent(super_dev, name):
+    """(byte offset, byte length) of a logical partition held in one linear extent of super."""
+    with open(super_dev, "rb") as f:
+        f.seek(4096)
+        magic, _, _, meta_max, meta_slots, _ = struct.unpack("<II32sIII", f.read(52))
+        if magic != LP_GEOMETRY_MAGIC:
+            raise RuntimeError("super has no LP metadata")
+        # Each slot boots from its own metadata copy, which an OTA rewrites.
+        slot = 1 if name.endswith("_b") and meta_slots > 1 else 0
+        base = 4096 + 2 * 4096 + slot * meta_max
+        f.seek(base)
+        hdr = f.read(128)
+        magic, _, _, hdr_size = struct.unpack_from("<IHHI", hdr, 0)
+        if magic != LP_HEADER_MAGIC:
+            raise RuntimeError("super has no LP metadata header")
+        p_off, p_num, p_size = struct.unpack_from("<III", hdr, 80)
+        e_off, e_num, e_size = struct.unpack_from("<III", hdr, 92)
+        if p_num * p_size + e_num * e_size > meta_max:
+            raise RuntimeError("super's LP metadata is larger than its slot")
+        f.seek(base + hdr_size + p_off)
+        parts = f.read(p_num * p_size)
+        f.seek(base + hdr_size + e_off)
+        extents = f.read(e_num * e_size)
+    for i in range(p_num):
+        raw = parts[i * p_size:(i + 1) * p_size]
+        if raw[:36].split(b"\0", 1)[0].decode() != name:
+            continue
+        _, first, count = struct.unpack_from("<III", raw, 36)
+        if count == 0:
+            return None
+        if count != 1:
+            raise RuntimeError(f"{name} spans {count} extents in super")
+        sectors, target_type, target_sector, source = struct.unpack_from(
+            "<QIQI", extents, first * e_size)
+        if target_type != 0 or source != 0:
+            raise RuntimeError(f"{name} is not a linear extent of super")
+        return target_sector * 512, sectors * 512
+    return None
+
+
+class Mounts:
+    def __init__(self):
+        self.base = tempfile.mkdtemp(prefix="pocknix-gyro-", dir="/run")
+        self.mounted, self.loops = [], []
+
+    def mount(self, label, dev, offset=0, size=0):
+        args = ["losetup", "--read-only", "--find", "--show"]
+        if size:
+            args += ["--offset", str(offset), "--sizelimit", str(size)]
+        loop = run(*args, dev)
+        self.loops.append(loop)
+        fstype = subprocess.run(["blkid", "-o", "value", "-s", "TYPE", loop],
+                                capture_output=True, text=True).stdout.strip()
+        if fstype == "ext4":
+            opts = "ro,noload"
+        elif fstype in ("erofs", "squashfs", "vfat"):
+            opts = "ro"
+        else:
+            raise RuntimeError(f"{label}: refusing to mount a {fstype or 'unknown'} filesystem")
+        target = os.path.join(self.base, label)
+        os.mkdir(target)
+        run("mount", "-t", fstype, "-o", opts + ",nosuid,nodev,noexec", loop, target)
+        self.mounted.append(target)
+        return target
+
+    def close(self):
+        for target in reversed(self.mounted):
+            subprocess.run(["umount", target], check=False)
+        for loop in self.loops:
+            subprocess.run(["losetup", "--detach", loop], check=False)
+        shutil.rmtree(self.base, ignore_errors=True)
+
+
+def mount_vendor(mounts, order):
+    for s in order:
+        direct = os.path.join(PARTS, "vendor" + s)
+        if os.path.exists(direct):
+            return mounts.mount("vendor", direct), "vendor" + s
+        if os.path.exists(os.path.join(PARTS, "super")):
+            ext = super_extent(os.path.join(PARTS, "super"), "vendor" + s)
+            if ext:
+                return mounts.mount("vendor", os.path.join(PARTS, "super"), *ext), "vendor" + s
+    raise RuntimeError("no vendor partition")
+
+
+def copy_tree(src, dst):
+    """Regular files only: Android's root can plant links and FIFOs on these partitions."""
+    os.makedirs(dst, exist_ok=True)
+    for name in sorted(os.listdir(src)):
+        path = os.path.join(src, name)
+        if is_file(path):
+            shutil.copyfile(path, os.path.join(dst, name))
+        elif stat.S_ISDIR(os.lstat(path).st_mode):
+            copy_tree(path, os.path.join(dst, name))
+
+
+def copy_file(src, dst):
+    if not is_file(src):
+        raise RuntimeError(f"{src} is not a regular file")
+    shutil.copyfile(src, dst)
+
+
+def copy_registry(src, dst):
+    kept = 0
+    for name in sorted(os.listdir(src)):
+        if not is_file(os.path.join(src, name)):
+            log(f"skipped (not a regular file): {name}")
+            continue
+        try:
+            with open(os.path.join(src, name)) as f:
+                entry = json.load(f)
+        except (OSError, ValueError):
+            entry = None
+        if (not isinstance(entry, dict) or len(entry) != 1
+                or not isinstance(next(iter(entry.values())), dict)):
+            log(f"skipped (not a registry entry): {name}")
+            continue
+        if LEARNED.match(name):
+            continue
+        group, items = next(iter(entry.items()))
+        if group == "sns_reg_config":
+            for item in items.values():
+                if isinstance(item, dict):
+                    item["data"] = "0"
+            with open(os.path.join(dst, name), "w") as f:
+                json.dump(entry, f, separators=(",", ":"))
+        else:
+            shutil.copyfile(os.path.join(src, name), os.path.join(dst, name))
+        kept += 1
+    return kept
+
+
+def image_version(paths):
+    for path in paths:
+        try:
+            m = VERSION.search(open(path, "rb").read())
+        except OSError:
+            continue
+        if m:
+            return m.group(1).decode()
+    return "unknown"
+
+
+def running_adsp():
+    """(firmware name, sha256, version) of the image the ADSP booted."""
+    for rproc in sorted(os.listdir("/sys/class/remoteproc")):
+        base = os.path.join("/sys/class/remoteproc", rproc)
+        if open(os.path.join(base, "name")).read().strip() != "adsp":
+            continue
+        name = open(os.path.join(base, "firmware")).read().strip()
+        for root in (os.path.join(FIRMWARE, "updates"), FIRMWARE):
+            path = os.path.join(root, name)
+            if os.path.isfile(path):
+                sha = hashlib.sha256(open(path, "rb").read()).hexdigest()
+                return name, sha, image_version([path])
+        return name, "unknown", "unknown"
+    return "none", "unknown", "unknown"
+
+
+def android_adsp(mounts, order):
+    """Version string of the ADSP image Android boots, from its firmware partition."""
+    for s in order:
+        dev = os.path.join(PARTS, "modem" + s)
+        if not os.path.exists(dev):
+            continue
+        image = os.path.join(mounts.mount("modem", dev), "image")
+        segs = sorted(f for f in os.listdir(image) if re.fullmatch(r"adsp\.(mdt|b\d\d)", f))
+        return image_version([os.path.join(image, f) for f in segs])
+    return "unknown"
+
+
+def extract(device, out):
+    persist_dev = os.path.join(PARTS, "persist")
+    for _ in range(10):
+        if os.path.exists(persist_dev):
+            break
+        time.sleep(1)
+    order = slots()
+    work = out + ".tmp"
+    shutil.rmtree(work, ignore_errors=True)
+    os.makedirs(os.path.join(work, "sensors", "registry"))
+    mounts = Mounts()
+    try:
+        persist = mounts.mount("persist", persist_dev)
+        vendor, vendor_part = mount_vendor(mounts, order)
+        src = os.path.join(vendor, "etc", "sensors")
+        reg = os.path.join(persist, "sensors", "registry")
+        copy_tree(os.path.join(src, "config"), os.path.join(work, "sensors", "config"))
+        copy_file(os.path.join(src, "sns_reg_config"),
+                  os.path.join(work, "sensors", "sns_reg.conf"))
+        copy_file(os.path.join(reg, "sns_reg_version"),
+                  os.path.join(work, "sensors", "sns_reg_version"))
+        kept = copy_registry(os.path.join(reg, "registry"),
+                             os.path.join(work, "sensors", "registry"))
+        fingerprint = "unknown"
+        prop = os.path.join(vendor, "build.prop")
+        if is_file(prop):
+            for line in open(prop, errors="replace"):
+                if line.startswith("ro.vendor.build.fingerprint="):
+                    fingerprint = line.split("=", 1)[1].strip()
+                    break
+        try:
+            android = android_adsp(mounts, order)
+        except Exception as exc:
+            log(f"Android's ADSP version unknown: {exc}")
+            android = "unknown"
+    finally:
+        mounts.close()
+
+    try:
+        name, sha, running = running_adsp()
+    except OSError as exc:
+        log(f"running ADSP unknown: {exc}")
+        name, sha, running = "unknown", "unknown", "unknown"
+    if android != running:
+        log(f"Android extracted under ADSP {android}, this boot runs {running}: "
+            "if gyro stays silent, this build may lack the board's IMU driver")
+    os.symlink("/sys/devices/soc0", os.path.join(work, "socinfo"))
+    with open(os.path.join(work, "SOURCE"), "w") as f:
+        f.write(f"device={device}\nvendor_partition={vendor_part}\n"
+                f"vendor_fingerprint={fingerprint}\nandroid_adsp_firmware={android}\n"
+                f"adsp={name}\nadsp_firmware={running}\nadsp_sha256={sha}\n"
+                f"extracted={datetime.date.today().isoformat()}\n")
+    for root, dirs, files in os.walk(work):
+        for n in dirs + files:
+            os.utime(os.path.join(root, n), (0, 0), follow_symlinks=False)
+    os.sync()
+    shutil.rmtree(out, ignore_errors=True)
+    os.rename(work, out)
+    log(f"{kept} registry entries from {vendor_part} ({fingerprint})")
+    return 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        print(__doc__.strip().splitlines()[2], file=sys.stderr)
+        sys.exit(2)
+    try:
+        sys.exit(extract(sys.argv[1], sys.argv[2]))
+    except subprocess.CalledProcessError as exc:
+        log(f"{' '.join(exc.cmd)}: {exc.stderr.strip() or exc}")
+        shutil.rmtree(sys.argv[2] + ".tmp", ignore_errors=True)
+        sys.exit(1)
+    except Exception as exc:
+        log(f"{type(exc).__name__}: {exc}")
+        shutil.rmtree(sys.argv[2] + ".tmp", ignore_errors=True)
+        sys.exit(1)

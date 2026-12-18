@@ -27,6 +27,11 @@
 	};
 };
 
+&remoteproc_adsp {
+	firmware-name = "qcom/sm8550/retroidpocket/rpnova/adsp.mbn",
+			"qcom/sm8550/retroidpocket/rpnova/adsp_dtb.mbn";
+};
+
 &gamepad {
 	invert-x;
 	invert-y;

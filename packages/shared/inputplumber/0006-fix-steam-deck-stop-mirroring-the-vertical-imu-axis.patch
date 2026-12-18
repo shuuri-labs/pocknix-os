@@ -1,0 +1,90 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: shuuri-labs <61762328+shuuri-labs@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 18:59:15 +0100
+Subject: [PATCH] fix(Steam Deck): stop mirroring the vertical IMU axis
+
+The Deck and Deck UHID targets wrote accel y and yaw negated, (x, -y, z).
+That is a reflection: no rotation of the device maps to it, so for any
+source other than a Deck one rotation always comes out backwards, and
+Steam turns the wrong way on yaw while pitch and roll look right
+(ShadowBlip/InputPlumber#844). The DualSense target writes the same
+vector straight through and is correct on the same source data.
+
+Keep the yaw/roll slot order from b3599bd0 and drop the negation, in the
+targets and in the Deck source driver together, so a real Deck still
+passes through 1:1. Tested on a Retroid Pocket 6 (Qualcomm SSC source)
+through deck-uhid; untested on a real Steam Deck.
+
+Assisted-by: LLM
+---
+ src/drivers/steam_deck/driver.rs    | 4 ++--
+ src/input/target/steam_deck.rs      | 4 ++--
+ src/input/target/steam_deck_uhid.rs | 4 ++--
+ 3 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/src/drivers/steam_deck/driver.rs b/src/drivers/steam_deck/driver.rs
+index 4f0d9b1..6347d95 100644
+--- a/src/drivers/steam_deck/driver.rs
++++ b/src/drivers/steam_deck/driver.rs
+@@ -499,7 +499,7 @@ impl Driver {
+                 &mut events,
+                 Event::Inertia(InertialEvent::Accelerometer(InertialInput {
+                     x: state.accel_x.to_primitive(),
+-                    y: -state.accel_y.to_primitive(),
++                    y: state.accel_y.to_primitive(),
+                     z: state.accel_z.to_primitive(),
+                 })),
+             );
+@@ -507,7 +507,7 @@ impl Driver {
+                 &mut events,
+                 Event::Inertia(InertialEvent::Gyroscope(InertialInput {
+                     x: state.pitch.to_primitive(),
+-                    y: -state.yaw.to_primitive(),
++                    y: state.yaw.to_primitive(),
+                     z: state.roll.to_primitive(),
+                 })),
+             );
+diff --git a/src/input/target/steam_deck.rs b/src/input/target/steam_deck.rs
+index 212f281..4e25bcd 100644
+--- a/src/input/target/steam_deck.rs
++++ b/src/input/target/steam_deck.rs
+@@ -857,7 +857,7 @@ impl SteamDeckDevice {
+                     }
+                     if let Some(y) = y {
+                         self.state.yaw = Integer::from_primitive(denormalize_gyro_value_i16(
+-                            -y,
++                            y,
+                             DECK_RAD_S_TO_GYRO_RAW,
+                         ));
+                     }
+@@ -880,7 +880,7 @@ impl SteamDeckDevice {
+                     }
+                     if let Some(y) = y {
+                         self.state.accel_y = Integer::from_primitive(denormalize_accel_value_i16(
+-                            -y,
++                            y,
+                             DECK_MPS2_TO_ACCEL_RAW,
+                         ));
+                     }
+diff --git a/src/input/target/steam_deck_uhid.rs b/src/input/target/steam_deck_uhid.rs
+index f4570c3..6604dc9 100644
+--- a/src/input/target/steam_deck_uhid.rs
++++ b/src/input/target/steam_deck_uhid.rs
+@@ -416,7 +416,7 @@ impl SteamDeckUhidDevice {
+                     }
+                     if let Some(y) = y {
+                         self.state.yaw = Integer::from_primitive(denormalize_gyro_value_i16(
+-                            -y,
++                            y,
+                             DECK_RAD_S_TO_GYRO_RAW,
+                         ));
+                     }
+@@ -439,7 +439,7 @@ impl SteamDeckUhidDevice {
+                     }
+                     if let Some(y) = y {
+                         self.state.accel_y = Integer::from_primitive(denormalize_accel_value_i16(
+-                            -y,
++                            y,
+                             DECK_MPS2_TO_ACCEL_RAW,
+                         ));
+                     }
