@@ -88,6 +88,12 @@ Last rebased: 2026-11-06 (s2idle stack 3).
   and controller index (both 0) before it starts port 0x6020, as Android's q6afe does. Without
   them the DSP copied front left to both channels. Source: ours, from Android's q6afe; goes
   upstream (ASoC).
+- **1195** Small PipeWire quanta (64-256) no longer XRUN on sm8250 without a headroom or
+  min-quantum workaround: q6asm, q6adm, and q6asm-dai open PCM streams in `LOW_LATENCY_PCM_MODE`
+  (`ASM_LOW_LATENCY_STREAM_SESSION` / `ADM_LOW_LATENCY_DEVICE_SESSION`), eliminating the legacy
+  ADSP's 3-period (1440-frame) startup burst so `hw_ptr` advances 1:1 with real time. Compressed
+  offload stays on `LEGACY_PCM_MODE`. Source: ours, from Android's sm8250 audio-kernel; goes
+  upstream (ASoC).
 - **1125** Night mode and Steam's colour sliders cost no GPU time, and vibrance applies: the DSPP
   inverse gamma (IGC v3.1) and 17^3 gamut (v4.2) are driven with plain register writes and exposed
   as a 256-entry `DEGAMMA_LUT` and `DPU_3D_LUT`, the CRTC contract gamescope 0016 drives. Trap:
