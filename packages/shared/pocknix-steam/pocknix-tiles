@@ -7,6 +7,7 @@
 # tile is the user's choice.
 # pocknix-tiles auto - the game session's start, before Steam: adds each system app manifest marked
 # auto=1 once per Steam account (stamp in ~/.local/state/pocknix), so a deleted tile stays deleted.
+# A tile added or kept gets its default art (/usr/share/pocknix/tile-art) where the user has none.
 # A manifest's launch=plain skips the game-launch prefix: a settings app wants no game tuning.
 # pocknix-tiles prune {<name> <exe> <args>}... - the alpm Remove hook's entry: the manifest that
 # names the tile's command is gone by the time the tile goes, launch= with it, so both forms go.
@@ -18,6 +19,7 @@ import fcntl
 import json
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -35,6 +37,9 @@ STAMP = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.join(HOME, ".lo
 LAUNCH = "pocknix-game-launch %command%"
 PLAY = "/usr/bin/pocknix-play"
 STEAMID64_BASE = 76561197960265728
+# Default art per manifest, named as Steam names grid files: portrait, wide, hero, logo (+ _icon).
+ART = "/usr/share/pocknix/tile-art"
+GRID = ("p", "", "_hero", "_logo")
 OK, ERROR, USAGE, BUSY, NO_ACCOUNT = 0, 1, 2, 3, 4
 
 
@@ -67,7 +72,7 @@ def manifest(name: str) -> dict | None:
             continue
         if not (m.get("name") and m.get("exe")):
             return None
-        return {"name": m["name"], "exe": m["exe"], "auto": m.get("auto") == "1",
+        return {"name": m["name"], "exe": m["exe"], "auto": m.get("auto") == "1", "key": name,
                 "lo": launch_options(m.get("args", ""), m.get("launch", ""))}
     return None
 
@@ -245,10 +250,33 @@ def legacy_favourite(e: dict) -> bool:
             and " --gui " not in str(get(e, "LaunchOptions")))
 
 
+def icon(w: dict) -> str:
+    p = os.path.join(ART, f"{w.get('key', '')}_icon.png")
+    return p if w.get("key") and os.path.isfile(p) else ""
+
+
+def art(r: dict, ops: list[dict]) -> None:
+    """Default art for each tile added or kept, only where the user has none: their own wins."""
+    grid = os.path.join(STEAM, "userdata", str(r.get("acc")), "config", "grid")
+    for w in ops:
+        appid = r.get("ids", {}).get(w["name"])
+        if w["op"] != "add" or not appid or not w.get("key"):
+            continue
+        for s in GRID:
+            src, dst = os.path.join(ART, f"{w['key']}{s}.png"), os.path.join(grid, f"{appid}{s}")
+            if not os.path.isfile(src) or any(os.path.exists(dst + x) for x in (".png", ".jpg")):
+                continue
+            try:
+                os.makedirs(grid, exist_ok=True)
+                shutil.copyfile(src, dst + ".png")
+            except OSError as e:
+                log(f"art for {w['name']}: {e}")
+
+
 def make_entry(w: dict) -> dict:
     # Steam's own id for an offline entry, so a tile re-enabled offline gets its art back.
     return {"appid": zlib.crc32(f'"{w["exe"]}"{w["name"]}'.encode()) | 0x80000000,
-            "appname": w["name"], "exe": f'"{w["exe"]}"', "StartDir": f'"{HOME}"', "icon": "",
+            "appname": w["name"], "exe": f'"{w["exe"]}"', "StartDir": f'"{HOME}"', "icon": icon(w),
             "ShortcutPath": "", "LaunchOptions": w["lo"], "IsHidden": 0, "AllowDesktopConfig": 1,
             "AllowOverlay": 1, "OpenVR": 0, "Devkit": 0, "DevkitGameID": "",
             "DevkitOverrideAppID": 0, "LastPlayTime": 0, "FlatpakAppID": "", "tags": {}}
@@ -260,24 +288,27 @@ def offline(ops: list[dict], prune_legacy: bool) -> dict | None:
         return None
     path = vdf_path(acc)
     root, entries = read_vdf(path)
-    r = {"added": [], "kept": [], "removed": [], "failed": [], "state": {}}
+    r = {"added": [], "kept": [], "removed": [], "failed": [], "state": {}, "ids": {}, "acc": acc}
     if prune_legacy:
         r["removed"] = [str(get(e, "appname")) for e in entries if isinstance(e, dict) and legacy_favourite(e)]
         entries = [e for e in entries if not (isinstance(e, dict) and legacy_favourite(e))]
     for w in ops:
         key = w["exe"] + "\0" + w["lo"]
-        found = any(isinstance(e, dict) and command(e) == key for e in entries)
+        match = [e for e in entries if isinstance(e, dict) and command(e) == key]
+        found = bool(match)
         if w["op"] == "status":
             r["state"][w["name"]] = found
         elif w["op"] == "add":
             e = make_entry(w)
             if found:
                 r["kept"].append(w["name"])
+                r["ids"][w["name"]] = get(match[0], "appid", None)
             elif any(isinstance(o, dict) and get(o, "appid", None) == e["appid"] for o in entries):
                 r["failed"].append(f"{w['name']} (appid taken by another tile)")
             else:
                 entries.append(e)
                 r["added"].append(w["name"])
+                r["ids"][w["name"]] = e["appid"]
         elif found:
             entries = [e for e in entries if not (isinstance(e, dict) and command(e) == key)]
             r["removed"].append(w["name"])
@@ -296,7 +327,7 @@ LIVE = r"""
     const reg = A.RegisterForAppDetails(id, d => { clearTimeout(t); reg.unregister(); res(d); });
   });
   const unq = s => (s || "").replace(/^"(.*)"$/, "$1");
-  const r = {added: [], kept: [], removed: [], failed: [], state: {}};
+  const r = {added: [], kept: [], removed: [], failed: [], state: {}, ids: {}};
   const have = new Map(), gone = [];
   const all = [...appStore.m_mapApps.values()].filter(o => o.app_type == 1073741824);
   const old = all.filter(o => legacy.includes(o.appid)), rest = all.filter(o => !legacy.includes(o.appid));
@@ -322,13 +353,14 @@ LIVE = r"""
       if (ids.length) r.removed.push(w.name);
       continue;
     }
-    if (ids.length) { r.kept.push(w.name); continue; }
+    if (ids.length) { r.kept.push(w.name); r.ids[w.name] = ids[0]; continue; }
     const id = Number(await A.AddShortcut(w.name, w.exe, home, w.lo));
     if (!id) { r.failed.push(w.name); continue; }
     A.SetShortcutName(id, w.name); A.SetShortcutLaunchOptions(id, w.lo);
     A.SetShortcutStartDir(id, '"' + home + '"');
+    if (w.icon) A.SetShortcutIcon(id, w.icon);
     have.set(key, [id]);
-    r.added.push(w.name);
+    r.added.push(w.name); r.ids[w.name] = id;
   }
   // A removal leaves appStore asynchronously: a status read right after would still see it.
   const listed = id => [...appStore.m_mapApps.values()].some(o => o.appid === id);
@@ -368,10 +400,11 @@ def live_once(url: str, ops: list[dict], prune_legacy: bool, timeout: float) -> 
              for e in entries if get(e, "appid", None) is not None}
     # 15 s, not the settle time left: a healthy run (3 s details, 5 s removal poll) needs ~10 s,
     # while a wedged Steam would otherwise hold a Tools toggle for a minute.
-    r = evaluate(url, LIVE + f"({json.dumps(ops)}, {json.dumps(legacy)}, "
+    r = evaluate(url, LIVE + f"({json.dumps([dict(w, icon=icon(w)) for w in ops])}, {json.dumps(legacy)}, "
                              f"{json.dumps(saved)}, {json.dumps(HOME)})", timeout=15)
     if not isinstance(r, dict) or "busy" in r:
         raise Busy(r.get("busy") if isinstance(r, dict) else "no answer from Steam")
+    r["acc"] = acc
     return r
 
 
@@ -393,17 +426,21 @@ def apply(ops: list[dict], prune_legacy: bool) -> dict | None:
     # write would drop the first one's change.
     lock = open(os.path.join(os.environ.get("XDG_RUNTIME_DIR") or HOME, ".pocknix-tiles.lock"), "a")
     fcntl.flock(lock, fcntl.LOCK_EX)
-    url = target()
+    url, r = target(), None
     if url:
         try:
-            return live(url, ops, prune_legacy)
+            r = live(url, ops, prune_legacy)
         except Busy:
             # Steam closed mid-run (game mode left right after an install): the vdf is the record.
             if steam_running():
                 raise
     elif steam_running():
         raise Busy("Steam is running without its client API")
-    return offline(ops, prune_legacy)
+    if r is None:
+        r = offline(ops, prune_legacy)
+    if r:
+        art(r, ops)
+    return r
 
 
 # Decky's frontend library is loaded into SharedJSContext with every game-mode Steam; its modal is
