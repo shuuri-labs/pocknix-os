@@ -3,7 +3,7 @@
 # live in devices/<name>/packages/pocknix-bsp-<name>, which depends on this package.
 pkgname=pocknix-bsp-common
 pkgver=0.1.0
-pkgrel=50
+pkgrel=51
 pkgdesc="pocknix shared board support: sleep.d dispatcher, suspend hooks, power-key policy, session udev rules, wheel sudo, fan/scheduler daemons, ABL updater, second-screen touch policy, power profiles daemon, realtime priority ladder, deck session limits, kernel /flash deploy, coredump and journal storage caps, latency sysctls, zram swap, GPU reclaim without stalls, iwd Wi-Fi backend, speaker DSP"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -45,13 +45,14 @@ source=('pocknix-sleep'
         'pocknix-bls-deploy' 'pocknix-abl-gate' '00-pocknix-abl-gate.hook'
         'pocknix-repo-line' 'pocknix-repo-line.service' '96-pocknix-repo-line.hook'
         'pocknix-speaker-dsp' 'pocknix-speaker-dsp-render' 'pocknix-speaker-dsp.service'
-        '52-pocknix-speaker-dsp.rules' 'speaker-dsp-default.conf')
+        '52-pocknix-speaker-dsp.rules' 'speaker-dsp-default.conf'
+        'pocknix-default-sink.lua' '60-pocknix-default-sink.conf')
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm755 "${srcdir}/pocknix-sleep" \
@@ -176,6 +177,9 @@ package() {
   install -Dm644 "${srcdir}/52-pocknix-speaker-dsp.rules" \
     "${pkgdir}/usr/share/polkit-1/rules.d/52-pocknix-speaker-dsp.rules"
   install -Dm644 "${srcdir}/speaker-dsp-default.conf" "${pkgdir}/usr/share/pocknix/speaker-dsp/default.conf"
+  install -Dm644 "${srcdir}/pocknix-default-sink.lua" "${pkgdir}/usr/share/wireplumber/scripts/pocknix/default-sink.lua"
+  install -Dm644 "${srcdir}/60-pocknix-default-sink.conf" \
+    "${pkgdir}/usr/share/wireplumber/wireplumber.conf.d/60-pocknix-default-sink.conf"
   install -Dm755 "${srcdir}/pocknix-speaker-dsp-render" "${pkgdir}/usr/lib/pocknix/pocknix-speaker-dsp-render"
   install -Dm644 "${srcdir}/pocknix-speaker-dsp.service" \
     "${pkgdir}/usr/lib/systemd/user/pocknix-speaker-dsp.service"

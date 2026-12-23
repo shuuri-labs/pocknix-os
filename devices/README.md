@@ -208,7 +208,8 @@ the exceptions with a reason.
 `pocknix-bsp-common` runs the speaker DSP: `pocknix-speaker-dsp.service`, a user unit started
 with PipeWire, renders high-pass + EQ -> stereo widening -> post gain + lookahead limiter as a
 WirePlumber smart filter on `POCKNIX_SPEAKER_SINK`, so headphones, DisplayPort and Bluetooth
-bypass it. It is its own PipeWire client: `pocknix-speaker-dsp on|off` (as root) starts or
+bypass it. A smart filter is never the default output (`60-pocknix-default-sink.conf`): saved as
+the default, it kept a plugged-in headphone jack silent. It is its own PipeWire client: `pocknix-speaker-dsp on|off` (as root) starts or
 stops it without restarting PipeWire, and Pocknix Tools' Speaker tuning switch (System tab) runs it. A board
 without `POCKNIX_SPEAKER_PROFILE` gets the default profile `pocknix-bsp-common` installs
 (`default.conf`: widening and the limiter, no EQ); a family without `POCKNIX_SPEAKER_SINK` gets no
