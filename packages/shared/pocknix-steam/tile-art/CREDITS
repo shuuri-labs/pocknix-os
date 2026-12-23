@@ -1,0 +1,7 @@
+Default Steam art for Pocknix's own tiles, rendered by render.py in this folder.
+
+Each image carries a project's own logo, from ../../pocknix-store/icons (sources, commits and
+licences in its CREDITS); the logo belongs to its project and showing it implies no endorsement.
+Pocknix Store and Pocknix Tools use Breeze icons (KDE, breeze-icons 6.31.0, LGPL-3.0-or-later):
+apps/48/system-software-install.svg and apps/48/preferences-system.svg.
+Text is set in Noto Sans (noto-fonts 2026.10.01, SIL Open Font License 1.1).

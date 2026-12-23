@@ -58,7 +58,8 @@ to open it, then **Install** or **Remove**. A check in the corner of a tile mean
 After an install, the store offers to add a Steam library tile for each new entry that has one,
 such as an emulator or Moonlight. Later, open an installed entry to switch its **Tile in the Steam
 library** on or off, or use **Add Steam tiles** on the Emulation page for all of them. Removing an
-entry removes its tile.
+entry removes its tile. A tile comes with its own artwork, and switching it on again fills in any
+that is missing; artwork you set yourself in Steam is never replaced.
 
 Steam must be signed in, and it cannot take tile changes while it is starting: if the store says
 so, wait a moment or exit Steam, then try again. Updates never add a tile or bring back one you
