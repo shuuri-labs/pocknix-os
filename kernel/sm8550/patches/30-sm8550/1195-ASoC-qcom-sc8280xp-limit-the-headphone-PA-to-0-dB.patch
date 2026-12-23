@@ -1,0 +1,43 @@
+From: Daniel Jimenez <daniel@bioluxis.com>
+Subject: [PATCH] ASoC: qcom: sc8280xp: limit the headphone PA to 0 dB
+
+The wcd938x exposes its headphone PA gain as "HPHL Volume" / "HPHR Volume",
+0-24 in 1.5 dB steps from -30 dB, so step 20 is 0 dB and step 24 is +6 dB.
+PipeWire's UCM path drives these controls as its hardware volume (alsa-lib's
+"HP" remap of the pair), mapping 100% to step 24. On the Retroid Pocket 6
+(sound model AYN-Odin2) headphones audibly distort above step 20 with
+normalized music; at 0 dB the same material is clean. The stock Android
+mixer_paths for this device hold HPHL/HPHR Volume at 20 and never go higher.
+
+Cap both controls at 20 with snd_soc_limit_volume(), the way the WSA
+speaker PA is already capped here. The limit sets platform_max, so the
+control reports a maximum of 20 to userspace: 100% in PipeWire becomes
+0 dB and everything below stays analog attenuation. A value above 20
+already in the register is clipped down when the limit is set.
+
+The call sits in the RX_CODEC_DMA_RX_0/1 link init. Link init runs after
+every component on the card has probed, so the wcd938x controls exist by
+then. Cards without these controls (no wcd938x on the RX link) get
+-EINVAL, ignored like the speaker limits. wcd937x and wcd939x name the same
+controls with a maximum of 20, so for them the limit changes nothing.
+
+---
+--- a/sound/soc/qcom/sc8280xp.c
++++ b/sound/soc/qcom/sc8280xp.c
+@@ -50,6 +50,16 @@
+ 		snd_soc_limit_volume(card, "SpkrLeft PA Volume", 17);
+ 		snd_soc_limit_volume(card, "SpkrRight PA Volume", 17);
+ 		break;
++	case RX_CODEC_DMA_RX_0:
++	case RX_CODEC_DMA_RX_1:
++		/*
++		 * Limit the headphone PA to 0 dB: above it the HPH output
++		 * distorts on full-scale content. A card without these
++		 * controls just gets -EINVAL here.
++		 */
++		snd_soc_limit_volume(card, "HPHL Volume", 20);
++		snd_soc_limit_volume(card, "HPHR Volume", 20);
++		break;
+ 	case DISPLAY_PORT_RX_0:
+ 		/* DISPLAY_PORT dai ids are not contiguous */
+ 		dp_pcm_id = 0;

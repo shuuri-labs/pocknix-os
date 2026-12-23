@@ -97,6 +97,15 @@ Last rebased: 2026-11-11 (DPU colour LUTs).
   Trap: disabling while the coil is still driven times out the brake poll and the driver
   toggles HAPTICS_EN. Needs: ROCKNIX 1002, 1005. Source: ours.
 
+### Audio
+
+- **1195** Headphones no longer distort at the top of the volume range: the machine driver caps
+  the wcd938x headphone PA (`HPHL Volume` / `HPHR Volume`) at step 20, 0 dB, where stock Android
+  holds it, so 100% in PipeWire is 0 dB instead of +6 dB and the range below stays analog.
+  Applies: snd-sc8280xp cards with a wcd938x on the RX codec DMA link (RP6, Odin 2, Thor); a card
+  without those controls is untouched. Trap: a saved mixer state or UCM `cset` above 20 now fails
+  with -EINVAL. Source: ours.
+
 ## Edits to synced files
 
 The local delta `kernel/sm8550/sync-keep` restores after each make sync.
