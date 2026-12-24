@@ -35,6 +35,7 @@ touch "${STEAM}/.cef-enable-remote-debugging" 2>/dev/null || true
 
 . /usr/lib/pocknix/pocknix-steam-channel
 pocknix_steam_channel_guard "${STEAM}"
+CLIENT_BETA="$(pocknix_steam_client_select "${STEAM}")"
 
 # Before Steam, which enumerates pads once; only a Deck target gets Steam Input's native pad.
 # deck-uhid, not USB/IP deck: vhci_hcd refuses system suspend while a USB/IP device is attached.
@@ -127,4 +128,5 @@ env -u WAYLAND_DISPLAY \
     --force-orientation "${ORIENT}" "${GS_ROTATE[@]}" -e -- \
     /usr/lib/pocknix/pocknix-steam-splash "${GS_W}x${GS_H}" -- \
     env LD_LIBRARY_PATH="${LDLP}" "${CLIENT}" -gamepadui -steamos3 -steampal -steamdeck "${VERIFY[@]}" \
+      -clientbeta "${CLIENT_BETA}" \
   >"${GS_LOG}" 2>&1
