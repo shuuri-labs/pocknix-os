@@ -209,7 +209,8 @@ the exceptions with a reason.
 with PipeWire, renders high-pass + EQ -> stereo widening -> post gain + lookahead limiter as a
 WirePlumber smart filter on `POCKNIX_SPEAKER_SINK`, so headphones, DisplayPort and Bluetooth
 bypass it. A smart filter is never the default output (`60-pocknix-default-sink.conf`): saved as
-the default, it kept a plugged-in headphone jack silent. It is its own PipeWire client: `pocknix-speaker-dsp on|off` (as root) starts or
+the default, it kept a plugged-in headphone jack silent. For the same reason it never restores a
+saved volume: the speaker sink's volume is the only slider. It is its own PipeWire client: `pocknix-speaker-dsp on|off` (as root) starts or
 stops it without restarting PipeWire, and Pocknix Tools' Speaker tuning switch (System tab) runs it. A board
 without `POCKNIX_SPEAKER_PROFILE` gets the default profile `pocknix-bsp-common` installs
 (`default.conf`: widening and the limiter, no EQ); a family without `POCKNIX_SPEAKER_SINK` gets no
