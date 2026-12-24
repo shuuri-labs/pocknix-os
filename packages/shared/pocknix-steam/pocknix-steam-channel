@@ -11,3 +11,30 @@ pocknix_steam_channel_guard() {
     *) mkdir -p "$1/package"; echo "${POCKNIX_STEAM_CHANNEL}" > "${f}" ;;
   esac
 }
+
+# The arm64 steamdeck_* channels stopped getting new clients; the linux_arm64_* ones carry them.
+pocknix_steam_client_channel() {
+  case "$1" in
+    steamdeck_publicbeta) echo linux_arm64_publicbeta ;;
+    *) echo linux_arm64_stable ;;
+  esac
+}
+POCKNIX_STEAM_CLIENT_CHANNEL="$(pocknix_steam_client_channel "${POCKNIX_STEAM_CHANNEL}")"
+
+# Prints the -clientbeta value (Deck mode rewrites package/beta to steamdeck_*). The updater reads
+# the installed version from the beta-named manifest: a stale one reinstalls on every start.
+pocknix_steam_client_select() {
+  local pkg="$1/package" beta client newest mirror
+  beta="$(cat "${pkg}/beta" 2>/dev/null || true)"
+  beta="${beta:-${POCKNIX_STEAM_CHANNEL}}"
+  client="$(pocknix_steam_client_channel "${beta}")"
+  mirror="${pkg}/steam_client_${beta}_linuxarm64.manifest"
+  newest="$(ls -t "${pkg}"/steam_client_*_linuxarm64.installed 2>/dev/null | head -n1 || true)"
+  case "${newest##*/}" in
+    "steam_client_${client}_linuxarm64.installed")
+      cp -p "${newest%.installed}.manifest" "${mirror}" 2>/dev/null || true ;;
+    "steam_client_${beta}_linuxarm64.installed") ;;
+    *) rm -f "${mirror}" ;;
+  esac
+  echo "${client}"
+}

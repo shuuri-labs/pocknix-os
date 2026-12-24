@@ -3,20 +3,20 @@
 # The plugin frontend (dist/index.js) is prebuilt and committed — no node at package build time.
 pkgname=pocknix-decky
 pkgver=0.1.0
-pkgrel=54
+pkgrel=56
 pkgdesc="Decky Loader + Pocknix Control QAM plugin"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
 license=('GPL-2.0-or-later')
-# The pocknix-game-launch that applies Fastest Core First and always writes the game-mode record.
-depends=('pocknix-steam>=0.1.0-80')
+# Loader 4 runs only on the ESModule Steam client, which this pocknix-steam selects.
+depends=('pocknix-steam>=0.1.0-86')
 # strip truncates the PyInstaller archive appended after the ELF sections.
 options=('!strip')
-_loaderver=v3.3.1
+_loaderver=v4.0.0
 source=('pocknix-decky-sync' 'pocknix-decky-sync.service' 'pocknix-decky-loader.service'
         "PluginLoader-${_loaderver}::https://github.com/SteamDeckHomebrew/decky-loader/releases/download/${_loaderver}/PluginLoader-arm64")
 sha256sums=('SKIP' 'SKIP' 'SKIP'
-            '6320bcf990aacc1c7a8aff67e17c98ece66601d1a7cc3d21d4259c7273adb2bb')
+            '2c448e6610275d649f94e0e8c55b1b48b8f3cc49c591a7083e0a929d1ec2e5d6')
 
 package() {
   install -Dm755 "${srcdir}/PluginLoader-${_loaderver}" "${pkgdir}/usr/share/decky-loader/PluginLoader"

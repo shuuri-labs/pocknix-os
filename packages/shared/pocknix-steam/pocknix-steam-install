@@ -1,7 +1,7 @@
 #!/bin/bash
 # pocknix-steam-install — download Valve's NATIVE ARM64 Steam runtime + client, and bootstrap the
-# client into a complete install tree. Seeds a steamdeck_* channel, not a non-Deck one: only the
-# Deck channels carry the gamepadui font + vgui payload (otherwise CreateGlFont fails).
+# client into a complete install tree. package/beta gets a steamdeck_* channel, not a non-Deck one:
+# Deck mode keeps only those, and the client itself comes from the linux_arm64_* channel it maps to.
 set -e
 set -o pipefail
 
@@ -12,7 +12,7 @@ CLIENT_DIR="${STEAM}/steamrtarm64"
 RUNTIME_TAR_URL="https://repo.steampowered.com/steamrt3c/images/latest-public-stable/steam-runtime-steamrt-arm64.tar.xz"
 STEAM_CDN="https://client-update.steamstatic.com"
 . /usr/lib/pocknix/pocknix-steam-channel
-STEAM_ARM_MANIFEST_NAME="steam_client_${POCKNIX_STEAM_CHANNEL}_linuxarm64"
+STEAM_ARM_MANIFEST_NAME="steam_client_${POCKNIX_STEAM_CLIENT_CHANNEL}_linuxarm64"
 STEAM_MANIFEST_URL="${STEAM_CDN}/${STEAM_ARM_MANIFEST_NAME}"
 
 # The Steam CDN drops connections mid-stream and returns 502/503 on the big client zip, and
@@ -58,7 +58,7 @@ fi
 # 2. native ARM64 Steam client. The manifest is binary VDF, so tr splits it into printable runs
 #    (strings-equivalent, without a binutils dep) before the zip name can be matched.
 if [ ! -d "${CLIENT_DIR}" ]; then
-  log "Resolving + downloading Steam ARM64 client (${POCKNIX_STEAM_CHANNEL})..."
+  log "Resolving + downloading Steam ARM64 client (${POCKNIX_STEAM_CLIENT_CHANNEL})..."
   target_file=$(curl -fsSL "${STEAM_MANIFEST_URL}" | tr -c '[:print:]' '\n' \
     | grep -oP 'bins_linuxarm64_linuxarm64\.zip\.(?!vz\.)[^"]+' | head -n1)
   [ -n "${target_file}" ] || die "could not parse client zip from manifest"
@@ -84,7 +84,8 @@ fi
 #    reinstalls on first boot); steamrtarm64 FIRST on LD_LIBRARY_PATH so its libvpx/libav win.
 log "Bootstrapping native client under Xvfb (self-update + install layout; can take minutes)..."
 LD_LIBRARY_PATH="${CLIENT_DIR}:${STEAM}/lib/aarch64-linux-gnu" \
-  timeout 900 xvfb-run -a "${CLIENT_DIR}/steam" -steamdeck -exitsteam || true
+  timeout 900 xvfb-run -a "${CLIENT_DIR}/steam" -steamdeck -clientbeta "${POCKNIX_STEAM_CLIENT_CHANNEL}" \
+    -exitsteam || true
 
 installed_manifest="${STEAM}/package/${STEAM_ARM_MANIFEST_NAME}.installed"
 if [ -f "${installed_manifest}" ] && [ -f "${CLIENT_DIR}/steamui.so" ]; then

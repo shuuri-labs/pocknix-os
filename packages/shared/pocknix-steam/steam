@@ -40,5 +40,6 @@ fi
 
 . /usr/lib/pocknix/pocknix-steam-channel
 pocknix_steam_channel_guard "${STEAM}"
+CLIENT_BETA="$(pocknix_steam_client_select "${STEAM}")"
 
-exec "${CLIENT}" "$@"
+exec "${CLIENT}" -clientbeta "${CLIENT_BETA}" "$@"
