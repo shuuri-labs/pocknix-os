@@ -1,0 +1,133 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Ond=C5=99ej=20Herman?= <herman.ondrej2@gmail.com>
+Date: Sun, 20 Dec 2026 11:45:00 +0100
+Subject: [PATCH] ASoC: qcom: qdsp6: use low-latency PCM mode for q6asm streams
+
+In LEGACY_PCM_MODE, the SM8250 ADSP maintains a ~20-30 ms internal
+POPP/matrix FIFO and immediately burst-consumes 3 periods (1440 frames)
+within ~7 ms of stream start, firing ASM_DATA_EVENT_WRITE_DONE_V2 as
+soon as each shared-memory buffer is copied out of DDR rather than when
+it is played out. Because spa-alsa's default SNDRV_PCM_INFO_BATCH
+headroom is 1 period (480 frames), PipeWire clients requesting small
+quanta (64-256 frames) are drained down to <1 period and hit ~10 XRUNs/s
+whenever appl_ptr lands on a multiple of 480.
+
+q6routing and q6adm already propagate perf_mode into q6adm_open() and
+key COPP matching on copp->mode, but q6asm_open_write(),
+__q6asm_open_read(), and q6adm_device_open() hardcode legacy session
+flags and q6asm-dai hardcodes LEGACY_PCM_MODE.
+
+Wire up LOW_LATENCY_PCM_MODE:
+- q6adm: pass ADM_LOW_LATENCY_DEVICE_SESSION (0x2000) in
+  ADM_CMD_DEVICE_OPEN_V5 when copp->mode == LOW_LATENCY_PCM_MODE.
+- q6asm: pass ASM_LOW_LATENCY_STREAM_SESSION (0x10000000) in
+  ASM_STREAM_CMD_OPEN_WRITE_V3 (omitting the legacy-only gapless flag)
+  and ASM_LOW_LATENCY_TX_STREAM_SESSION (1 << 29) in
+  ASM_STREAM_CMD_OPEN_READ_V3 when ac->perf_mode == LOW_LATENCY_PCM_MODE.
+- q6asm-dai: open PCM streams with LOW_LATENCY_PCM_MODE while keeping
+  compressed offload streams on LEGACY_PCM_MODE.
+
+With LOW_LATENCY_PCM_MODE, hw_ptr advances 1:1 with real time (~10 ms
+per 480-frame period from period 1) with no startup burst and 0 XRUNs at
+QUANT=64/128/256 without any PipeWire headroom or min-quantum workaround.
+---
+ sound/soc/qcom/qdsp6/q6adm.c     |  8 +++++++-
+ sound/soc/qcom/qdsp6/q6asm.c     | 18 ++++++++++++++----
+ sound/soc/qcom/qdsp6/q6asm-dai.c |  4 ++--
+ 3 files changed, 23 insertions(+), 7 deletions(-)
+
+diff --git a/sound/soc/qcom/qdsp6/q6adm.c b/sound/soc/qcom/qdsp6/q6adm.c
+--- a/sound/soc/qcom/qdsp6/q6adm.c
++++ b/sound/soc/qcom/qdsp6/q6adm.c
+@@ -17,6 +17,7 @@
+ #include <sound/asound.h>
+ #include "q6adm.h"
+ #include "q6afe.h"
++#include "q6asm.h"
+ #include "q6core.h"
+ #include "q6dsp-common.h"
+ #include "q6dsp-errno.h"
+@@ -31,6 +32,8 @@
+ #define INVALID_COPP_ID 0xFF
+ /* Definition for a legacy device session. */
+ #define ADM_LEGACY_DEVICE_SESSION	0
++/* Definition for a low latency device session. */
++#define ADM_LOW_LATENCY_DEVICE_SESSION	0x2000
+ #define ADM_MATRIX_ID_AUDIO_RX		0
+ #define ADM_MATRIX_ID_AUDIO_TX		1
+ 
+@@ -346,7 +349,10 @@ static int q6adm_device_open(struct q6adm *adm, struct q6copp *copp,
+ 	pkt->hdr.dest_port = afe_port;
+ 	pkt->hdr.token = port_id << 16 | copp->copp_idx;
+ 	pkt->hdr.opcode = ADM_CMD_DEVICE_OPEN_V5;
+-	open->flags = ADM_LEGACY_DEVICE_SESSION;
++	if (copp->mode == LOW_LATENCY_PCM_MODE)
++		open->flags = ADM_LOW_LATENCY_DEVICE_SESSION;
++	else
++		open->flags = ADM_LEGACY_DEVICE_SESSION;
+ 	open->mode_of_operation = path;
+ 	open->endpoint_id_1 = afe_port;
+ 	open->topology_id = topology;
+diff --git a/sound/soc/qcom/qdsp6/q6asm.c b/sound/soc/qcom/qdsp6/q6asm.c
+--- a/sound/soc/qcom/qdsp6/q6asm.c
++++ b/sound/soc/qcom/qdsp6/q6asm.c
+@@ -58,6 +58,8 @@
+ 
+ 
+ #define ASM_LEGACY_STREAM_SESSION	0
++#define ASM_LOW_LATENCY_STREAM_SESSION	0x10000000
++#define ASM_LOW_LATENCY_TX_STREAM_SESSION	1
+ /* Bit shift for the stream_perf_mode subfield. */
+ #define ASM_SHIFT_STREAM_PERF_MODE_FLAG_IN_OPEN_READ              29
+ #define ASM_END_POINT_DEVICE_MATRIX	0
+@@ -941,9 +943,13 @@ int q6asm_open_write(struct audio_client *ac, uint32_t stream_id,
+ 
+ 	pkt->hdr.opcode = ASM_STREAM_CMD_OPEN_WRITE_V3;
+ 	open->mode_flags = 0x00;
+-	open->mode_flags |= ASM_LEGACY_STREAM_SESSION;
+-	if (is_gapless)
+-		open->mode_flags |= BIT(ASM_SHIFT_GAPLESS_MODE_FLAG);
++	if (ac->perf_mode == LOW_LATENCY_PCM_MODE) {
++		open->mode_flags |= ASM_LOW_LATENCY_STREAM_SESSION;
++	} else {
++		open->mode_flags |= ASM_LEGACY_STREAM_SESSION;
++		if (is_gapless)
++			open->mode_flags |= BIT(ASM_SHIFT_GAPLESS_MODE_FLAG);
++	}
+ 
+ 	/* source endpoint : matrix */
+ 	open->sink_endpointype = ASM_END_POINT_DEVICE_MATRIX;
+@@ -1467,7 +1473,11 @@ static int __q6asm_open_read(struct audio_client *ac, uint32_t stream_id,
+ 	open->bits_per_sample = bits_per_sample;
+ 	open->mode_flags = 0x0;
+ 
+-	open->mode_flags |= ASM_LEGACY_STREAM_SESSION <<
++	if (ac->perf_mode == LOW_LATENCY_PCM_MODE)
++		open->mode_flags |= ASM_LOW_LATENCY_TX_STREAM_SESSION <<
++				ASM_SHIFT_STREAM_PERF_MODE_FLAG_IN_OPEN_READ;
++	else
++		open->mode_flags |= ASM_LEGACY_STREAM_SESSION <<
+ 				ASM_SHIFT_STREAM_PERF_MODE_FLAG_IN_OPEN_READ;
+ 
+ 	switch (format) {
+diff --git a/sound/soc/qcom/qdsp6/q6asm-dai.c b/sound/soc/qcom/qdsp6/q6asm-dai.c
+--- a/sound/soc/qcom/qdsp6/q6asm-dai.c
++++ b/sound/soc/qcom/qdsp6/q6asm-dai.c
+@@ -273,7 +273,7 @@ static int q6asm_dai_prepare(struct snd_soc_component *component,
+ 	}
+ 
+ 	prtd->session_id = q6asm_get_session_id(prtd->audio_client);
+-	ret = q6routing_stream_open(soc_prtd->dai_link->id, LEGACY_PCM_MODE,
++	ret = q6routing_stream_open(soc_prtd->dai_link->id, LOW_LATENCY_PCM_MODE,
+ 			      prtd->session_id, substream->stream);
+ 	if (ret) {
+ 		dev_err(dev, "%s: stream reg failed ret:%d\n", __func__, ret);
+@@ -393,7 +393,7 @@ static int q6asm_dai_open(struct snd_soc_component *component,
+ 	prtd->substream = substream;
+ 	prtd->audio_client = q6asm_audio_client_alloc(dev,
+ 				(q6asm_cb)event_handler, prtd, stream_id,
+-				LEGACY_PCM_MODE);
++				LOW_LATENCY_PCM_MODE);
+ 	if (IS_ERR(prtd->audio_client)) {
+ 		dev_info(dev, "%s: Could not allocate memory\n", __func__);
+ 		ret = PTR_ERR(prtd->audio_client);
