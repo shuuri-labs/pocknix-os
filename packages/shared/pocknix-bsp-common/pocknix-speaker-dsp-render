@@ -141,12 +141,16 @@ context.modules = [
         filter.smart = true
         filter.smart.name = "pocknix-speaker-dsp"
         filter.smart.target = {{ node.name = "{sink}" }}
+        # The filter is never the default (60-pocknix-default-sink.conf), so no slider reaches a volume
+        # restored onto it: a saved 40% from when it was the default kept the speakers 24 dB down for good.
+        state.restore-props = false
       }}
       playback.props = {{
         node.name      = "pocknix_speaker_dsp_out"
         node.passive   = true
         audio.position = [ FL FR ]
         stream.dont-remix = true
+        state.restore-props = false
       }}
     }}
   }}
