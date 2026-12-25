@@ -13,6 +13,8 @@ Ours:
   - headphones: no PlaybackMixerElem and the HiFi verb fixes HPHL/R at 20 and RX digital at 84
     (0 dB), so PipeWire does software volume; armada 216889c5 (Odin 2) did the same for the
     amp's +6 dB top step
+  - headphones: codecs/wcd938x/HeadphoneEnableSeq.conf inlined with RX HPH Mode CLS_AB_HIFI in
+    place of its CLS_H_LOHIFI, which still distorts at 0 dB on the RP6 (compander on: noisier)
 
 Last synced: never (hand-ported).
 
