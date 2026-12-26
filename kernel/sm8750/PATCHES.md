@@ -28,6 +28,8 @@ The local delta `kernel/sm8750/sync-keep` restores after each make sync.
 
 - `kernel/sm8750/dts/qcom/cq8725s-ayn-common.dtsi`: volume up is no wake source, so a press in
   a bag no longer wakes the device (as on sm8550).
+- `kernel/sm8750/dts/qcom/cq8725s-ayn-odin3.dts`: back paddle debounce 15 ms -> 1 ms, so a paddle
+  press is no longer reported 15 ms late (the longest bounce measured is 28 us).
 - `kernel/sm8750/patches/30-sm8750/0517-usb-typec-mux-dont-swallow-EPROBE_DEFER.patch`: armada's
   7.2.x port (zero-initialised typec switch/mux match arrays; 7.2.10 has the EPROBE_DEFER half).
 - Deleted: 20-version/9999 (perf rust target, perf not built), 20-version/0011 adc-tm5,

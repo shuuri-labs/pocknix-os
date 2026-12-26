@@ -11,3 +11,4 @@ patches/30-sm8750/0517-usb-typec-mux-dont-swallow-EPROBE_DEFER.patch
 -patches/30-sm8750/0504-wakeup-qcom-ipcc-remove-IRQF-NO-SUSPEND.patch
 -patches/30-sm8750/0509-usb-typec-ucsi-clear-USB-role.patch
 dts/qcom/cq8725s-ayn-common.dtsi
+dts/qcom/cq8725s-ayn-odin3.dts
