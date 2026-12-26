@@ -22,6 +22,9 @@ is not taken, retired numbers); files ported from another project record theirs 
 | plasma-mobile | [packages/shared/plasma-mobile/PATCHES.md](packages/shared/plasma-mobile/PATCHES.md) | 6.8.1 tarball (Arch's build) |
 | powerdevil | [packages/shared/powerdevil/PATCHES.md](packages/shared/powerdevil/PATCHES.md) | 6.8.1 tarball (Arch's build, no kdoctools) |
 | gtk2 | [packages/shared/gtk2/PATCHES.md](packages/shared/gtk2/PATCHES.md) | gtk+ 2.24.33 tarball |
+| inputplumber | [packages/shared/inputplumber/PATCHES.md](packages/shared/inputplumber/PATCHES.md) | upstream `v0.86.1` (0b3e1f2, 2026-12-16), pinned upstream Rust 1.99.0 |
+| libssc | [packages/shared/libssc/PATCHES.md](packages/shared/libssc/PATCHES.md) | upstream `v0.4.4` (0cf77b9, 2026-06-27), Arch's build |
+| hexagonrpc | [packages/shared/hexagonrpc/PATCHES.md](packages/shared/hexagonrpc/PATCHES.md) | upstream `v0.5.0` (435ed1c, 2026-08-13) |
 
 ## Ported files
 

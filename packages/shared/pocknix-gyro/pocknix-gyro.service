@@ -1,0 +1,8 @@
+[Unit]
+Description=Gyro (Qualcomm SSC) data for the ADSP sensors PD
+After=pocknix-gyro-extract.service
+
+[Service]
+ExecStart=/usr/lib/pocknix/pocknix-gyro
+# The sensors PD cannot safely attach twice in one boot.
+Restart=no

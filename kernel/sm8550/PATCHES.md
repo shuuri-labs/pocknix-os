@@ -119,7 +119,10 @@ The local delta `kernel/sm8550/sync-keep` restores after each make sync.
 - `kernel/sm8550/dts/qcom/qcs8550-retroidpocket-rp6.dts`: haptics driven as an LRA (no
   `use-erm`, 1300 mV node and effect drive, effect auto-res off, stock effect_0 pattern; armada
   PR #694, values from the stock Android board-id 0x1001f overlay). Nova and top-dpad include
-  rp6.dts and inherit it.
+  rp6.dts and inherit it. The ADSP boots the RP6's own Android build, not the Odin 2's: only
+  it carries the driver for the RP6's IMU, so gyro needs it.
+- `kernel/sm8550/dts/qcom/qcs8550-retroidpocket-rpnova.dts`: the ADSP boots the Nova's own
+  Android build, not the RP6's.
 - Deleted: 20-version/0011 adc-tm5 (already in 7.2.x stable), 20-version/9999 (perf rust
   target, perf not built), 30-sm8550/0502 IPCC IRQF_NO_SUSPEND removal (kernel/common 1095
   keeps the doorbell live in s2idle instead).

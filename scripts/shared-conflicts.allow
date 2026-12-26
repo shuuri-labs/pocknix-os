@@ -14,7 +14,6 @@ pocknix-base-lock :: replaces=verdict<1.4.5-3 :: opencv's dep, orphaned with it;
 pocknix-gamepad-calibration :: replaces=python-pyxel :: retires the GPcal app's runtime
 pocknix-gamepad-calibration :: conflicts=python-pyxel :: pairs the replaces=
 es-de :: conflicts=emulationstation-de :: provides the old name, one ES-DE install at a time
-inputplumber :: conflicts=inputplumber :: our build takes the name over ALARM's
 pocknix-bsp-common :: conflicts=linux-pocknix-sm8550<7.2.10-3 :: the /flash deploy scripts and hook these kernels shipped (#126)
 pocknix-bsp-common :: conflicts=linux-pocknix-sm8250<7.2.10-4 :: the /flash deploy scripts and hook these kernels shipped (#126)
 pocknix-bsp-common :: conflicts=pocknix-bsp-sm8550<0.2.0-25 :: renders a legacy boot style, so it upgrades with the bls-only deploy

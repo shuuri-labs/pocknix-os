@@ -4,7 +4,7 @@
 # there, so linux-firmware updates never revert the ath12k board file that wifi needs.
 pkgname=pocknix-firmware-sm8550
 pkgver=0.1.0
-pkgrel=5
+pkgrel=6
 pkgdesc="SM8550 family vendor firmware (wifi, ADSP/CDSP, audio, VPU), immune to linux-firmware updates"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -53,11 +53,30 @@ _extrafw_files=(
   qcom/vpu/vpu30_p4.mbn
   renesas_usb_fw.mem
 )
+_armada=fa5befab7475a432fc453d30cd635584f4d1666a   # armada-os/armada, system_files/usr/lib/firmware/
+# The RP6's IMU driver is only in its own ADSP build: on the Odin 2's the sensors never come up.
+_armada_files=(
+  qcom/sm8550/retroidpocket/rp6/adsp.mbn
+  qcom/sm8550/retroidpocket/rp6/adsp_dtb.mbn
+  qcom/sm8550/retroidpocket/rp6/adspr.jsn
+  qcom/sm8550/retroidpocket/rp6/adsps.jsn
+  qcom/sm8550/retroidpocket/rp6/adspua.jsn
+  qcom/sm8550/retroidpocket/rp6/battmgr.jsn
+  qcom/sm8550/retroidpocket/rpnova/adsp.mbn
+  qcom/sm8550/retroidpocket/rpnova/adsp_dtb.mbn
+  qcom/sm8550/retroidpocket/rpnova/adspr.jsn
+  qcom/sm8550/retroidpocket/rpnova/adsps.jsn
+  qcom/sm8550/retroidpocket/rpnova/adspua.jsn
+  qcom/sm8550/retroidpocket/rpnova/battmgr.jsn
+)
 # the build cache keeps sources by filename, so the pin is in the name: a pin bump that keeps
 # a path would otherwise reuse the old blob and fail its new sha256
 source=()
 for _f in "${_extrafw_files[@]}"; do
   source+=("${_extrafw:0:8}_${_f//\//_}::https://raw.githubusercontent.com/ROCKNIX/extra-firmware/${_extrafw}/SM8550/${_f}")
+done
+for _f in "${_armada_files[@]}"; do
+  source+=("${_armada:0:8}_${_f//\//_}::https://raw.githubusercontent.com/armada-os/armada/${_armada}/system_files/usr/lib/firmware/${_f}")
 done
 sha256sums=(
   '5660a1aa3db12716b42c687b0c88ef4f6ac80bd46e42cfe3636ed332d3f6e6ee'
@@ -98,12 +117,27 @@ sha256sums=(
   'be8c6fba330908e4683fb6282761cb08485a302d6a66e09721e102e342f27236'
   'f59fec39dc69b34130fbf0b5cd72db266e585071324a1a3e384146bb19f53e66'
   '177560c224c73d040836b17082348036430ecf59e8a32d7736ce2b80b2634f97'
+  'c7c53436f34748908f9d89103a38364604960f179d813a716fde57457aa44de3'
+  '303b30802e9c918cf102e0e0859545d063a1551c0a8af9c3de056672e88c02f8'
+  '66ce8531efb7979d234e0f0eabbe18d038ac97da771a8a194f613df8f0724e81'
+  '12ac2f3ae8ced12aa4b06b3ab3a01bc4d8efe1c92ebea503c002f209a6ec176f'
+  '982a99853495e34726b8e44697fdfad303334de0a67cbf6cde306c8f1731000b'
+  'be8c6fba330908e4683fb6282761cb08485a302d6a66e09721e102e342f27236'
+  'eaa626ce06f13b8f1f9623c67e220392357a421563bc67cec8647fdcf08170ce'
+  'a1abf10f7d553fd5fe8bacf924b8b50bb5f22c26662bf0186d885c08f949190d'
+  '66ce8531efb7979d234e0f0eabbe18d038ac97da771a8a194f613df8f0724e81'
+  '12ac2f3ae8ced12aa4b06b3ab3a01bc4d8efe1c92ebea503c002f209a6ec176f'
+  '982a99853495e34726b8e44697fdfad303334de0a67cbf6cde306c8f1731000b'
+  'be8c6fba330908e4683fb6282761cb08485a302d6a66e09721e102e342f27236'
 )
 
 package() {
   local _f
   for _f in "${_extrafw_files[@]}"; do
     install -Dm644 "${srcdir}/${_extrafw:0:8}_${_f//\//_}" "${pkgdir}/usr/lib/firmware/updates/${_f}"
+  done
+  for _f in "${_armada_files[@]}"; do
+    install -Dm644 "${srcdir}/${_armada:0:8}_${_f//\//_}" "${pkgdir}/usr/lib/firmware/updates/${_f}"
   done
   # a git symlink upstream: a raw fetch returns its 18-byte target path, not the topology
   ln -s AYN-Odin2-tplg.bin "${pkgdir}/usr/lib/firmware/updates/qcom/sm8550/AYN-Thor-tplg.bin"

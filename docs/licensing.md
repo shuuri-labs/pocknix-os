@@ -45,11 +45,15 @@ not and cannot relicense them. The main ones:
 | Valve DXVK build (fetched, pinned) | `packages/gpu/pocknix-dxvk2-donor` | zlib |
 | Proton-GE, Proton-CachyOS | `packages/gpu/proton-*-dxvk2` | BSD-3-Clause (Proton) plus each bundled component's own |
 | Packaged emulators, tools, and libraries | `packages/*` | each project's own license |
+| RP6 and Nova ADSP firmware (fetched, pinned) | `devices/sm8550/packages/pocknix-firmware-sm8550` | Qualcomm vendor firmware, as each device's Android ships it |
 
 PKGBUILDs in `packages/` fetch pinned upstream sources; the resulting binary packages and
 OS images contain those projects under their own licenses. Provenance for vendored
 binaries is recorded next to them (for example
 `packages/shared/pocknix-openabl/README.provenance`), indexed in [PATCHES.md](../PATCHES.md).
+
+Gyro sensor data (the sensor configs and registry the ADSP reads) is never shipped:
+`pocknix-gyro` copies it at runtime from the device's own Android partitions.
 
 ROCKNIX additionally licenses its distribution branding and artwork under CC BY-NC-SA.
 pocknix-os does not ship ROCKNIX branding; only their GPL-licensed software, scripts, and

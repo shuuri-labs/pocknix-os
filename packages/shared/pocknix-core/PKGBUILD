@@ -2,7 +2,7 @@
 # layers stay out, or `pacman -Rs <layer>` becomes impossible.
 pkgname=pocknix-core
 pkgver=0.1.0
-pkgrel=7
+pkgrel=8
 pkgdesc="pocknix mandatory layer: GPU stack, input, storage, base/update tooling"
 arch=('any')
 url="https://github.com/shuuri-labs/pocknix-os"
@@ -10,6 +10,7 @@ license=('GPL-2.0-or-later')
 depends=('mesa'                     # epoch-2 trimmed/tuned freedreno build ([pocknix] outranks ALARM)
          'vulkan-freedreno'
          'inputplumber'             # BSP device configs target it
+         'pocknix-gyro'             # dormant unless the board sets POCKNIX_GYRO=1
          'scx-scheds'               # ours, via depends so [pocknix-shared] wins over a newer base copy
          'pocknix-sdcard-automount'
          'pocknix-snapshots'

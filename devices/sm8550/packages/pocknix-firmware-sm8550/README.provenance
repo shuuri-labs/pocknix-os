@@ -4,6 +4,10 @@ Source: ROCKNIX/extra-firmware 30c56e2f SM8550/ (incl. the Thor ADSP pair from R
 47e077d0bb, the Thor charging fix), per-file sha256 in the PKGBUILD. Blobs as-is, under
 /usr/lib/firmware/updates/.
 
+Retroid Pocket 6 and Nova ADSP sets (qcom/sm8550/retroidpocket/{rp6,rpnova}/): armada-os/armada
+fa5befab system_files/usr/lib/firmware/, each unit's stock Android ADSP build (01329), the same
+bytes armada's SSC captures were taken under.
+
 Not taken: qcom/sm8550/ayaneo/ (no board in boards/models).
 
 Bump = new pin + updpkgsums.

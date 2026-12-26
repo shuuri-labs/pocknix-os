@@ -1,0 +1,39 @@
+# hexagonrpc - FastRPC listener (hexagonrpcd) that serves files to a Qualcomm DSP; the gyro
+# needs it to hand the ADSP sensors PD its config and registry.
+pkgname=hexagonrpc
+pkgver=0.5.0
+pkgrel=1
+_commit=435ed1cd68e20f8a9fe4871233ed1f8ce7ccf9e8
+pkgdesc="Qualcomm FastRPC listener and client library (writable sensor registry)"
+arch=('aarch64')
+url="https://github.com/linux-msm/hexagonrpc"
+license=('GPL-3.0-or-later')
+depends=('glibc')
+makedepends=('git' 'meson' 'ninja')
+source=("hexagonrpc::git+https://github.com/linux-msm/hexagonrpc.git#commit=${_commit}"
+        '0001-hexagonrpcd-add-sns-registry-reverse-interface.patch'
+        '0002-hexagonrpcd-add-writable-hexagonfs.patch'
+        '0003-hexagonrpcd-support-writable-sensor-registry.patch'
+        '0004-hexagonrpcd-support-large-and-extended-callbacks.patch'
+        '0005-hexagonrpcd-answer-a-request-it-cannot-serve.patch')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+prepare() {
+  cd hexagonrpc
+  # Patch numbers are never reused; dropped ones are listed in PATCHES.md.
+  local p
+  for p in "${srcdir}"/000[1-5]-*.patch; do
+    patch -p1 < "${p}"
+  done
+}
+
+build() {
+  meson setup build hexagonrpc --prefix=/usr --libexecdir=lib --buildtype=plain
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "${pkgdir}"
+  # Upstream's units restart the listener; the sensors PD cannot attach twice in a boot.
+  rm -r "${pkgdir}/usr/lib/systemd"
+}
