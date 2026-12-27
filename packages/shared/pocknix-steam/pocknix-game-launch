@@ -338,6 +338,15 @@ def apply_xalia(settings):
         os.environ["PROTON_USE_XALIA"] = "0"
 
 
+def apply_hdr_off(settings):
+    # Steam exports DXVK_HDR=1 to every game while HDR is on, so it is overridden, not defaulted;
+    # the layer flag also covers a game asking Vulkan directly.
+    if settings.get("disableHdr") is not True:
+        return
+    os.environ["GAMESCOPE_WSI_DISABLE_HDR"] = "1"
+    os.environ["DXVK_HDR"] = "0"
+
+
 def heal_arm_prefix(tool):
     # Steam's VC-redist installs plant amd64 CRT DLLs that kill wine's arm64 services (c000007b,
     # =b does not help): re-point to the arm64X builtin every launch, as updates restore the file.
@@ -382,6 +391,7 @@ def main():
                  lambda: apply_keep_compressed(settings, tool),
                  lambda: apply_prime_first(settings),
                  lambda: apply_xalia(settings),
+                 lambda: apply_hdr_off(settings),
                  lambda: apply_game_modes(settings),
                  lambda: heal_arm_prefix(tool)):
         try:

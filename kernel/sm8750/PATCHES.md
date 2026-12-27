@@ -16,6 +16,23 @@ Last rebased: 2026-11-11 (onto main with the shared OpenABL kit).
 
 ## Carried
 
+### Display
+
+- **1195, 1196, 1197** Night mode, the colour sliders and HDR output reach directly scanned-out
+  games with no GPU composite: the DPU's LUTDMA engine loads the DSPP inverse gamma and 17^3
+  gamut, exposed as CRTC `DEGAMMA_LUT` (256) and `DPU_3D_LUT`; 1196/1197 name the engine's
+  `lutdma` register range in sm8750.dtsi. Trap: alone, a change in whether the CRTC needs a DSPP
+  is a modeset, which froze the RP6 panel (1198 keeps the DSPPs instead). Source: armada
+  0068-0070, verbatim (sm8550 1121-1123's twins).
+- **1198** A colour change (Night Light, HDR on or off) is no modeset on a lit panel: where the
+  DSPP LUT blocks are driven, an enabled CRTC keeps its DSPPs. Needs: 1195. Trap: DSPPs go to
+  whoever lights first; a CRTC lit without one refuses colour until a modeset frees a pair.
+  Source: ours (sm8550 1124's twin).
+- **1199** With a DP dock lit next to the panel, a running plane keeps its SSPP instead of
+  re-binding to a lower free pipe, which left the panel static until a modeset on the Thor.
+  Trap: a plane whose current pipe no longer fits (scaling, YUV, rotation) is still moved.
+  Source: ours (sm8550 1130's twin).
+
 ### Haptics
 
 - **1129** A gain update queued just before sleep no longer runs into resume: haptics suspend

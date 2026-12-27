@@ -14,6 +14,14 @@ def prime_core():
     return out if out.isdigit() else ""
 
 
+def hdr_panel():
+    # Same reading as pocknix-steam: a board with POCKNIX_PANEL_HDR_NITS gets HDR games.
+    proc = run_cmd(["/bin/sh", "-c", 'for f in /usr/lib/pocknix/device.conf /etc/pocknix/device.conf; do '
+                    '[ -r "$f" ] && . "$f"; done; printf %s "${POCKNIX_PANEL_HDR_NITS:-0}"'])
+    out = (proc.stdout or "").strip() if proc and proc.returncode == 0 else ""
+    return out.isdigit() and int(out) > 0
+
+
 def build_config():
     fex_contract = load_fex_contract()
     return {
@@ -25,5 +33,6 @@ def build_config():
         "installedGames": installed_games(),
         "led": led_config(),
         "primeCore": prime_core(),
+        "hdr": hdr_panel(),
         "plainTiles": plain_tiles(),
     }

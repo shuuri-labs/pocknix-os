@@ -6,7 +6,7 @@
 pkgname=gamescope
 epoch=1
 pkgver=3.17.1.rocknix.20261203.1058731
-pkgrel=1
+pkgrel=2
 _commit=1058731efb46f634d3cec0b354aa2d40ad85b5df
 install=gamescope.install
 pkgdesc="SteamOS session compositing WM — patched (for msm handhelds)"
@@ -37,9 +37,16 @@ source=("gamescope::git+https://github.com/ValveSoftware/gamescope.git#commit=${
         '0016-drm-sdr-color-management-through-dpu-output-luts.patch'
         '0017-drm-synthesize-edid-for-edidless-internal-panels.patch'
         '0018-drm-support-known-display-profiles-for-edidless-panels.patch'
-        '0019-color-p3-red-is-wide-gamut.patch')
+        '0019-color-p3-red-is-wide-gamut.patch'
+        '0020-drm-compose-gamma22-hdr-without-hardware-color-management.patch'
+        '0021-color-scale-sdr-white-on-gamma22-hdr-output.patch'
+        '0022-wsi-filter-hdr-formats-by-underlying-support.patch'
+        '0023-main-add-opt-in-expose-client-sampleable-formats.patch'
+        '0024-color-keep-the-bt2390-eetf-inside-its-domain.patch'
+        '0025-color-fall-back-to-app-hdr-metadata-for-tonemapping.patch'
+        '0026-wsi-allow-disabling-hdr-per-process.patch')
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
-            'SKIP')
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 prepare() {
   cd gamescope
@@ -57,6 +64,13 @@ prepare() {
   patch -p1 < "${srcdir}/0017-drm-synthesize-edid-for-edidless-internal-panels.patch"
   patch -p1 < "${srcdir}/0018-drm-support-known-display-profiles-for-edidless-panels.patch"
   patch -p1 < "${srcdir}/0019-color-p3-red-is-wide-gamut.patch"
+  patch -p1 < "${srcdir}/0020-drm-compose-gamma22-hdr-without-hardware-color-management.patch"
+  patch -p1 < "${srcdir}/0021-color-scale-sdr-white-on-gamma22-hdr-output.patch"
+  patch -p1 < "${srcdir}/0022-wsi-filter-hdr-formats-by-underlying-support.patch"
+  patch -p1 < "${srcdir}/0023-main-add-opt-in-expose-client-sampleable-formats.patch"
+  patch -p1 < "${srcdir}/0024-color-keep-the-bt2390-eetf-inside-its-domain.patch"
+  patch -p1 < "${srcdir}/0025-color-fall-back-to-app-hdr-metadata-for-tonemapping.patch"
+  patch -p1 < "${srcdir}/0026-wsi-allow-disabling-hdr-per-process.patch"
 }
 
 build() {

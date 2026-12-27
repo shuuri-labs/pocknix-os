@@ -66,6 +66,9 @@ from its library page: **Manage → Pocknix Settings**.
   extra audio latency. 120 ms clears crackle and is inaudible in most games. Keep it low (or
   on Game default) for timing-sensitive titles - rhythm games, fighting games, anything where
   you play to the beat or need tight audio cues.
+- **Disable HDR** (per game only, on HDR screens): off by default. Keeps the game in SDR even
+  when it offers HDR. Turn it on for a game whose HDR looks wrong (washed out, too dark, wrong
+  colours).
 - **Disable Touchscreen**: switches the touchscreen off while the game runs, so a thumb
   resting on the screen edge cannot fire stray taps. It comes back as soon as the game exits.
   While it is off, touch is off everywhere, the Steam overlay and on-screen keyboard included;

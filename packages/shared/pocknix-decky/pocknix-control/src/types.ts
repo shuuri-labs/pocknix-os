@@ -18,6 +18,8 @@ export interface GameTweak {
   keepCompressed?: boolean;
   /** true = pocknix-game-launch lists the prime core first in Wine's CPU topology. */
   primeCoreFirst?: boolean;
+  /** true = pocknix-game-launch hides HDR from the game (GAMESCOPE_WSI_DISABLE_HDR=1, DXVK_HDR=0). */
+  disableHdr?: boolean;
   /** true = the touchscreen is inhibited while this game runs (pocknix_control/touch.py). */
   touchDisabled?: boolean;
   [key: string]: any;
@@ -57,6 +59,8 @@ export interface Config {
   led: LedConfig;
   /** Pocknix tiles launched without pocknix-game-launch (Tools, Store): no per-game settings. */
   plainTiles?: PlainTile[];
+  /** The board's panel takes HDR (POCKNIX_PANEL_HDR_NITS); false hides Disable HDR. */
+  hdr?: boolean;
   /** cores.sh's prime core ("7"); "" = the board has none, so the toggle is hidden. */
   primeCore?: string;
   game?: GameRef | null;

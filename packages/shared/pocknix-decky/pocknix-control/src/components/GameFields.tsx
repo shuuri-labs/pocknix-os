@@ -54,6 +54,24 @@ export function XaliaToggle({ values, patch, live }: FieldProps) {
   );
 }
 
+export function HdrToggle({ hdr, values, patch, live }: FieldProps & { hdr?: boolean }) {
+  if (!hdr) return null;
+  return (
+    <PanelSectionRow>
+      <ToggleField
+        label="Disable HDR"
+        description={timed(
+          live,
+          APPLIES_NEXT_LAUNCH,
+          "Keeps the game in SDR, for a game whose HDR looks wrong.",
+        )}
+        checked={values.disableHdr === true}
+        onChange={(on) => patch({ disableHdr: on })}
+      />
+    </PanelSectionRow>
+  );
+}
+
 export function KeepCompressedToggle({ values, patch, live }: FieldProps) {
   return (
     <PanelSectionRow>
@@ -234,6 +252,7 @@ export function TweakFields({ config, appid, name, values, patch, live, onReset 
         <SelectEdit label="Mesa Version" description={nextLaunch} value={mesaValue} options={mesaOptions} onChange={(id) => patch({ mesaVersion: id })} />
         <KeepCompressedToggle values={values} patch={patch} live={live} />
         <SelectEdit label="Audio Buffer" description={nextLaunch} value={audioValue} options={audioLatencyOptions} onChange={(id) => patch({ audioLatency: id })} />
+        <HdrToggle hdr={config.hdr} values={values} patch={patch} live={live} />
         <TouchField values={values} patch={patch} live={live} />
         <XaliaToggle values={values} patch={patch} live={live} />
       </PanelSection>

@@ -8,6 +8,13 @@ gamescope.config.known_displays.pocknix_icna3520_oled = {
         b = { x = 0.1500, y = 0.0600 },
         w = { x = 0.3127, y = 0.3290 },
     },
+    hdr = {
+        supported = true,
+        eotf = gamescope.eotf.gamma22,
+        max_content_light_level = 650,
+        max_frame_average_luminance = 650,
+        min_content_light_level = 0.002,
+    },
     matches = function(display)
         if (display.device_id == "thor") and display.internal and not display.has_edid then
             return 6000
