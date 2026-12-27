@@ -19,6 +19,8 @@ Ours:
     fails PipeWire's probe and drops the HiFi profile
   - the DP sink pinned to S16LE by wireplumber.conf.d/52-retroid-pocket-5-hdmi.conf: a 24-bit
     DP port start times out
+  - no JackHWMute on the DisplayPort device: it marks Speaker unavailable while docked, and
+    the sink stays muted after undock until the volume is moved by hand
 
 Last synced: 2026-07 (initial port).
 
