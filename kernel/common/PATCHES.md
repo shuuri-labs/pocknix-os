@@ -266,3 +266,7 @@ Last rebased: 2026-11-06 (s2idle stack 3).
 ## Retired numbers
 
 - **1107** Superseded by upstream LPASS macro runtime PM clock handling.
+- **1194** SoundWire's attach interrupt is cleared before the handler reads the slave status; a
+  device that attaches meanwhile no longer has its interrupt cleared unseen (invisible on the
+  bus until the next restart). Applies: every SoC with qcom soundwire. Source: armada 0115
+  (PR armada-os/armada#1293).
